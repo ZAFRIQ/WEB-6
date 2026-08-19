@@ -1,0 +1,117 @@
+/* ============================================================================
+   ZAFRIQ PROJECTS  —  THE ONLY FILE YOU EDIT TO ADD NEW WORK.
+
+   TO ADD A PROJECT: copy one block below, change the fields, drop the photos
+   in  images/<id>/  and re-deploy. Leave images:[] (and no rooms) to show a
+   tasteful "Photos coming" card until you add them. Full steps: README.md /
+   COWORK.md.
+
+   FIELDS
+     id        short slug, no spaces  (also the images/<id>/ folder name)
+     title     project name shown on the card
+     location  neighbourhood (feeds the Locations list)
+     whole     true only for whole-home projects (adds it to "Whole homes")
+     contains  WHAT THE PROJECT HAS — drives the type filter + the "Contains"
+               line on the card. Use these exact words:
+               "Kitchens","Bedroom Wardrobes","Walk-in Closets","Vanities",
+               "Home Bars","Pantries","Media Walls"
+     finishes  materials/colours, shown as small tags
+     blurb     1–2 sentences, shown in the pop-up
+     cover     the card image (e.g. images/<id>/<id>-cover.jpg) or null
+     rooms     OPTIONAL. Group the gallery by room so each room shows under its
+               own heading in the pop-up. Each = { type, images:[...] }.
+               Use rooms for anything with more than one kind of unit
+               (kitchen + closet, whole homes, etc.). If you only have one
+               kind of unit, skip rooms and just fill images[].
+     images    a flat gallery (use when you're NOT grouping by room)
+     video / poster   OPTIONAL hero clip for the project
+     tags      OPTIONAL little labels
+     featured  OPTIONAL — the first couple of featured cards render larger
+   ========================================================================= */
+const PROJECTS = [
+
+  { id:"ibex-main-street", title:"Ibex Main Street", location:"Ibex Main Street",
+    whole:true, contains:["Kitchens","Vanities","Media Walls","Walk-in Closets","Home Bars"],
+    finishes:["Black high-gloss","Natural-board acoustic","Storm Gray matt","Quartz & granite"],
+    blurb:"A full property fitted room by room — main house and guest house. Black high-gloss kitchens, a terrazzo-and-black bathroom, a natural-board acoustic media wall, a Storm Gray dressing room and an open-plan bar, all under one roof.",
+    cover:null, images:[], video:"images/hero/ibex.mp4", poster:"images/hero/ibex-poster.jpg",
+    tags:["Compound","On film"], featured:true },
+
+  { id:"chamba-valley", title:"Chamba Valley", location:"Chamba Valley",
+    whole:true, contains:["Kitchens","Bedroom Wardrobes","Walk-in Closets","Media Walls","Home Bars"],
+    finishes:["Brookhill melamine","Acoustic slat panels","Oak"],
+    blurb:"Our flagship whole-home: kitchen, wardrobes, a walk-in closet, two media walls and a bar. The living and master feature walls are wrapped in acoustic slat panelling — warm oak that softens a room the way a cinema wall does.",
+    cover:null, images:[], tags:["Six spaces"], featured:true },
+
+  { id:"chalala", title:"Chalala", location:"Chalala",
+    contains:["Kitchens"],
+    finishes:["Cappuccino high-gloss","Concrete-effect island","White quartz"],
+    blurb:"A big open-plan kitchen in cappuccino high-gloss, wrapped around a concrete-effect island with a white-quartz waterfall top. A walk-in pantry, a fluted apron sink and a full-height glass display tower finish it.",
+    cover:"images/chalala/chalala-cover.jpg",
+    images:["images/chalala/chalala-1.jpg","images/chalala/chalala-2.jpg","images/chalala/chalala-3.jpg","images/chalala/chalala-4.jpg","images/chalala/chalala-5.jpg","images/chalala/chalala-6.jpg"],
+    featured:true },
+
+  { id:"silverest", title:"Silverest", location:"Silverest",
+    contains:["Kitchens"],
+    finishes:["Sahara grain","Crystal quartz","Black granite","Stacked stone"],
+    blurb:"Warm Sahara grain set against a stacked-stone island, topped with sparkling crystal quartz and black granite. Open display niches and a glass tower keep it light and easy.",
+    cover:"images/silverest/silverest-cover.jpg",
+    images:["images/silverest/silverest-1.jpg","images/silverest/silverest-2.jpg","images/silverest/silverest-3.jpg","images/silverest/silverest-4.jpg","images/silverest/silverest-5.jpg","images/silverest/silverest-6.jpg"],
+    featured:true },
+
+  { id:"meanwood-ndeke", title:"Meanwood Ndeke", location:"Meanwood Ndeke",
+    contains:["Kitchens"],
+    finishes:["Congo gloss","Monument oak matt","Black granite"],
+    blurb:"Congo gloss paired with dark Monument-oak matt, built around a chunky black-granite waterfall island. A restrained, handsome contrast of warm wood and stone.",
+    cover:"images/meanwood-ndeke/meanwood-ndeke-cover.jpg",
+    images:["images/meanwood-ndeke/meanwood-ndeke-1.jpg","images/meanwood-ndeke/meanwood-ndeke-2.jpg","images/meanwood-ndeke/meanwood-ndeke-3.jpg","images/meanwood-ndeke/meanwood-ndeke-4.jpg","images/meanwood-ndeke/meanwood-ndeke-5.jpg"] },
+
+  { id:"meanwood-ibex", title:"Meanwood Ibex", location:"Meanwood Ibex",
+    contains:["Kitchens","Bedroom Wardrobes"],
+    finishes:["Grey & white","Brook Hill sliding wardrobes"],
+    blurb:"A grey-and-white kitchen with matching sliding wardrobes in Brook Hill board — clean, calm, and built to last.",
+    cover:null, images:[] },
+
+  { id:"chifwema", title:"Chifwema", location:"Chifwema",
+    contains:["Kitchens"],
+    finishes:["White high-gloss","Black granite"],
+    blurb:"An earlier build that still holds up: white high-gloss with black granite, a glass display run and a patterned feature wall.",
+    cover:"images/chifwema/chifwema-cover.jpg",
+    images:["images/chifwema/chifwema-1.jpg","images/chifwema/chifwema-2.jpg","images/chifwema/chifwema-3.jpg","images/chifwema/chifwema-4.jpg","images/chifwema/chifwema-5.jpg"],
+    tags:["Earlier work"] },
+
+  { id:"avondale", title:"Avondale", location:"Avondale",
+    contains:["Kitchens","Bedroom Wardrobes"],
+    finishes:["White matt"],
+    blurb:"A self-contained en-suite room fitted end to end — a white-matt kitchenette and a sliding-door wardrobe in one tidy footprint.",
+    cover:"images/avondale/avondale-cover.jpg",
+    images:["images/avondale/avondale-1.jpg","images/avondale/avondale-2.jpg"] },
+
+  { id:"makeni", title:"Makeni", location:"Makeni",
+    contains:["Bedroom Wardrobes"],
+    finishes:["Congo matt","Farasan grain","LED mirror"],
+    blurb:"A single master-bedroom wardrobe in Congo matt and Farasan grain, finished with a lit central mirror.",
+    cover:null, images:[] },
+
+  { id:"olympia", title:"Olympia", location:"Olympia",
+    contains:["Walk-in Closets"],
+    finishes:["White matt","Brushed bronze"],
+    blurb:"A classic-glam walk-in closet: white-matt wardrobes with brushed-bronze handles, curved-end shoe display and a little chandelier.",
+    cover:null, images:[] },
+
+  { id:"rhodes-park", title:"Rhodes Park", location:"Rhodes Park",
+    contains:["Kitchens","Walk-in Closets"],
+    finishes:["White matt","Bronze handles","Quartz-look tops"],
+    blurb:"A white-matt kitchen and matching walk-in closet, lifted by premium bronze handles throughout. A gas-hob peninsula with glass-fronted display cabinets in the kitchen, carried across to a floor-to-ceiling wardrobe wall with a built-in dressing table.",
+    cover:"images/rhodes-park/rhodes-park-cover.jpg",
+    rooms:[
+      { type:"Kitchen", images:[
+        "images/rhodes-park/rhodes-park-kitchen-1.jpg",
+        "images/rhodes-park/rhodes-park-kitchen-2.jpg",
+        "images/rhodes-park/rhodes-park-kitchen-3.jpg" ] },
+      { type:"Walk-in closet", images:[
+        "images/rhodes-park/rhodes-park-closet-1.jpg",
+        "images/rhodes-park/rhodes-park-closet-2.jpg" ] }
+    ] },
+
+];

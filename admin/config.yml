@@ -1,0 +1,34 @@
+# Optional visual editor config (Decap CMS).
+# Works once you deploy from a GitHub repo and enable Netlify Identity +
+# Git Gateway. See README "Option B". The simple projects.js method needs none
+# of this.
+backend:
+  name: git-gateway
+  branch: main
+
+media_folder: "images/uploads"
+public_folder: "/images/uploads"
+
+collections:
+  - name: "projects"
+    label: "Projects"
+    folder: "content/projects"
+    create: true
+    slug: "{{fields.id}}"
+    fields:
+      - { name: "id", label: "ID (lowercase, dashes)", widget: "string" }
+      - { name: "title", label: "Title", widget: "string" }
+      - { name: "location", label: "Location", widget: "string" }
+      - { name: "whole", label: "Whole-home job", widget: "boolean", default: false }
+      - { name: "contains", label: "Contains (type filter)", widget: "select", multiple: true,
+          options: ["Kitchens", "Bedroom Wardrobes", "Walk-in Closets", "Vanities", "Home Bars", "Pantries", "Media Walls"] }
+      - { name: "finishes", label: "Finishes", widget: "list" }
+      - { name: "blurb", label: "Description", widget: "text" }
+      - { name: "cover", label: "Cover photo", widget: "image", required: false }
+      - { name: "images", label: "Gallery photos (single-unit projects)", widget: "list", required: false, field: { name: image, label: Image, widget: image } }
+      - { name: "rooms", label: "Rooms (group gallery by room)", widget: "list", required: false,
+          fields: [
+            { name: "type", label: "Room type", widget: "string" },
+            { name: "images", label: "Photos", widget: "list", field: { name: image, label: Image, widget: image } }
+          ] }
+      - { name: "featured", label: "Feature (big card)", widget: "boolean", default: false }
