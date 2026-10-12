@@ -34,14 +34,36 @@ const PROJECTS = [
     whole:true, contains:["Kitchens","Vanities","Media Walls","Walk-in Closets","Home Bars"],
     finishes:["Black high-gloss","Natural-board acoustic","Storm Gray matt","Quartz & granite"],
     blurb:"A full property fitted room by room — main house and guest house. Black high-gloss kitchens, a terrazzo-and-black bathroom, a natural-board acoustic media wall, a Storm Gray dressing room and an open-plan bar, all under one roof.",
-    cover:null, images:[], video:"images/hero/ibex.mp4", poster:"images/hero/ibex-poster.jpg",
+    cover:"images/ibex-main-street/ibex-main-street-cover.jpg",
+    video:"images/hero/ibex.mp4", poster:"images/hero/ibex-poster.jpg",
+    rooms:[
+      { type:"Kitchen", images:["images/ibex-main-street/ibex-main-street-kitchen-1.jpg","images/ibex-main-street/ibex-main-street-kitchen-2.jpg","images/ibex-main-street/ibex-main-street-kitchen-3.jpg","images/ibex-main-street/ibex-main-street-kitchen-4.jpg","images/ibex-main-street/ibex-main-street-kitchen-5.jpg","images/ibex-main-street/ibex-main-street-kitchen-6.jpg","images/ibex-main-street/ibex-main-street-kitchen-7.jpg","images/ibex-main-street/ibex-main-street-kitchen-8.jpg"] },
+      { type:"Vanities", images:["images/ibex-main-street/ibex-main-street-vanity-1.jpg","images/ibex-main-street/ibex-main-street-vanity-2.jpg","images/ibex-main-street/ibex-main-street-vanity-3.jpg","images/ibex-main-street/ibex-main-street-vanity-4.jpg"] },
+      { type:"Walk-in closet", images:["images/ibex-main-street/ibex-main-street-closet-1.jpg","images/ibex-main-street/ibex-main-street-closet-2.jpg","images/ibex-main-street/ibex-main-street-closet-3.jpg","images/ibex-main-street/ibex-main-street-closet-4.jpg"] },
+      { type:"Media wall", images:["images/ibex-main-street/ibex-main-street-media-1.jpg","images/ibex-main-street/ibex-main-street-media-2.jpg"] },
+      { type:"Home bar", images:["images/ibex-main-street/ibex-main-street-bar-1.jpg","images/ibex-main-street/ibex-main-street-bar-2.jpg"] }
+    ],
     tags:["Compound","On film"], featured:true },
 
   { id:"chamba-valley", title:"Chamba Valley", location:"Chamba Valley",
     whole:true, contains:["Kitchens","Bedroom Wardrobes","Walk-in Closets","Media Walls","Home Bars"],
     finishes:["Brookhill melamine","Acoustic slat panels","Oak"],
     blurb:"Our flagship whole-home: kitchen, wardrobes, a walk-in closet, two media walls and a bar. The living and master feature walls are wrapped in acoustic slat panelling — warm oak that softens a room the way a cinema wall does.",
-    cover:null, images:[], tags:["Six spaces"], featured:true },
+    cover:"images/chamba-valley/chamba-valley-cover.jpg",
+    rooms:[
+      { type:"Kitchen", images:["images/chamba-valley/chamba-valley-kitchen-1.jpg","images/chamba-valley/chamba-valley-kitchen-2.jpg","images/chamba-valley/chamba-valley-kitchen-3.jpg","images/chamba-valley/chamba-valley-kitchen-4.jpg"] },
+      { type:"Bedroom wardrobe", images:["images/chamba-valley/chamba-valley-wardrobe-1.jpg","images/chamba-valley/chamba-valley-wardrobe-2.jpg","images/chamba-valley/chamba-valley-wardrobe-3.jpg"] },
+      { type:"Walk-in closet", images:["images/chamba-valley/chamba-valley-closet-1.jpg","images/chamba-valley/chamba-valley-closet-2.jpg"] },
+      { type:"Media wall", images:["images/chamba-valley/chamba-valley-media-1.jpg","images/chamba-valley/chamba-valley-media-2.jpg","images/chamba-valley/chamba-valley-media-3.jpg"] },
+      { type:"Home bar", images:["images/chamba-valley/chamba-valley-bar-1.jpg"] }
+    ], tags:["Six spaces"], featured:true },
+
+  { id:"bonanza", title:"Bonanza", location:"Bonanza",
+    contains:["Bedroom Wardrobes"],
+    finishes:["Grey woodgrain","White high-gloss","Black bar handles"],
+    blurb:"A full-wall fitted bedroom wardrobe in light grey woodgrain paired with white high-gloss doors and drawers. Floor-to-ceiling hanging, open adjustable shelving and a central open niche, finished with matt-black bar handles over a marble-look floor.",
+    cover:"images/bonanza/bonanza-cover.jpg",
+    images:["images/bonanza/bonanza-1.jpg","images/bonanza/bonanza-2.jpg"] },
 
   { id:"chalala", title:"Chalala", location:"Chalala",
     contains:["Kitchens"],
@@ -70,7 +92,11 @@ const PROJECTS = [
     contains:["Kitchens","Bedroom Wardrobes"],
     finishes:["Grey & white","Brook Hill sliding wardrobes"],
     blurb:"A grey-and-white kitchen with matching sliding wardrobes in Brook Hill board — clean, calm, and built to last.",
-    cover:null, images:[] },
+    cover:"images/meanwood-ibex/meanwood-ibex-cover.jpg",
+    rooms:[
+      { type:"Kitchen", images:["images/meanwood-ibex/meanwood-ibex-kitchen-1.jpg","images/meanwood-ibex/meanwood-ibex-kitchen-2.jpg","images/meanwood-ibex/meanwood-ibex-kitchen-3.jpg"] },
+      { type:"Bedroom wardrobe", images:["images/meanwood-ibex/meanwood-ibex-wardrobe-1.jpg","images/meanwood-ibex/meanwood-ibex-wardrobe-2.jpg","images/meanwood-ibex/meanwood-ibex-wardrobe-3.jpg"] }
+    ] },
 
   { id:"chifwema", title:"Chifwema", location:"Chifwema",
     contains:["Kitchens"],
@@ -91,13 +117,15 @@ const PROJECTS = [
     contains:["Bedroom Wardrobes"],
     finishes:["Congo matt","Farasan grain","LED mirror"],
     blurb:"A single master-bedroom wardrobe in Congo matt and Farasan grain, finished with a lit central mirror.",
-    cover:null, images:[] },
+    cover:"images/makeni/makeni-cover.jpg",
+    images:["images/makeni/makeni-1.jpg","images/makeni/makeni-2.jpg","images/makeni/makeni-3.jpg"] },
 
   { id:"olympia", title:"Olympia", location:"Olympia",
     contains:["Walk-in Closets"],
     finishes:["White matt","Brushed bronze"],
     blurb:"A classic-glam walk-in closet: white-matt wardrobes with brushed-bronze handles, curved-end shoe display and a little chandelier.",
-    cover:null, images:[] },
+    cover:"images/olympia/olympia-cover.jpg",
+    images:["images/olympia/olympia-1.jpg"] },
 
   { id:"rhodes-park", title:"Rhodes Park", location:"Rhodes Park",
     contains:["Kitchens","Walk-in Closets"],
