@@ -19,6 +19,13 @@
 <meta property="og:image:alt" content="Open-plan black high-gloss kitchen, oak bar and leaf-pattern screen, Ibex Main Street, by Zafriq Interiors">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://zafriq.netlify.app/images/share-preview.jpg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"HomeAndConstructionBusiness","name":"Zafriq Interiors","alternateName":"Zafriq Interior Cabinets",
+ "description":"Bespoke fitted kitchens, wardrobes, walk-in closets, vanities, bars and media walls in Lusaka.",
+ "url":"https://zafriq.netlify.app/","image":"https://zafriq.netlify.app/images/share-preview.jpg","telephone":"+260764913876",
+ "address":{"@type":"PostalAddress","streetAddress":"7212 Mulalika Road, Light Industrial Area","addressLocality":"Lusaka","addressCountry":"ZM"},
+ "areaServed":{"@type":"City","name":"Lusaka"},"parentOrganization":{"@type":"Organization","name":"African Loyalties Group of Companies"}}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -138,6 +145,30 @@ section{padding:88px 0;position:relative;scroll-margin-top:90px}
 .ph span{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--bronze)}
 .ph b{font-family:var(--disp);font-weight:500;font-size:22px;color:#efe4d0}
 
+/* how we work */
+.process{border-bottom:1px solid var(--line)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:st}
+.step{background:#fff;border:1px solid var(--line);border-radius:3px;padding:24px 22px 26px;position:relative}
+.step .n{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--timber)}
+.step h3{font-size:25px;margin:10px 0 10px}
+.step p{margin:0;font-size:16px;color:#3c342b;line-height:1.55}
+.step .price{margin-top:14px;padding:12px 14px;background:rgba(169,120,75,.1);border-left:3px solid var(--timber);font-size:16px;color:var(--ink);line-height:1.45}
+.step .price b{font-weight:600}
+.proof{margin:26px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:10px 28px;color:#3c342b;font-size:16px}
+.proof li{display:flex;gap:10px;align-items:baseline}
+.proof li::before{content:"";flex:0 0 8px;height:8px;background:var(--timber);border-radius:50%;transform:translateY(-1px)}
+.process .cta-row{margin-top:30px}
+/* thumb-zone WhatsApp bar — phones only */
+.wabar{display:none}
+@media(max-width:900px){
+  .wabar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;align-items:center;justify-content:center;gap:10px;
+    min-height:58px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:#1f7a4d;color:#fff;text-decoration:none;
+    font:600 17px/1.2 var(--body);box-shadow:0 -6px 18px -8px rgba(0,0,0,.35)}
+  .wabar svg{flex:0 0 24px}
+  .wabar small{font-weight:400;opacity:.9;font-size:15px}
+  body{padding-bottom:66px}
+}
+
 /* locations */
 .locations{background:var(--ink);color:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .locations .eyebrow{color:var(--bronze)}
@@ -234,6 +265,7 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
 .lb-hint{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8d816d;margin-top:4px}
 
 @media(max-width:900px){
+  .steps{grid-template-columns:1fr 1fr}
   .hero .wrap{grid-template-columns:1fr;gap:40px}
   .filmframe{max-width:280px}
   .filmsec-grid{grid-template-columns:1fr;gap:34px}
@@ -256,6 +288,7 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
 }
 @media(max-width:560px){
   .card,.card.wide{grid-column:span 12} .wrap{padding:0 16px}
+  .steps{grid-template-columns:1fr}
   .catwrap{height:50px}
   .modal{padding:0} .sheet{border-radius:0;border:0;min-height:100%}
   .sheetbar{padding:8px 10px 8px 18px}
@@ -277,6 +310,7 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
     </a>
     <nav class="links" id="nav">
       <a href="#work">Recent Projects</a>
+      <a href="#process">How we work</a>
       <a href="#film">Film</a>
       <a href="#locations">Locations</a>
       <a href="#about">About</a>
@@ -317,7 +351,7 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
       </div>
     </div>
     <div class="herostill">
-      <img src="images/chalala/chalala-cover.jpg" alt="A Zafriq kitchen in cappuccino high-gloss with a waterfall island" loading="eager">
+      <img src="images/chalala/chalala-cover.jpg" alt="A Zafriq kitchen in cappuccino high-gloss with a waterfall island" width="1000" height="750" loading="eager" fetchpriority="high">
       <div class="stillcap">Chalala — cappuccino high-gloss</div>
     </div>
   </div>
@@ -328,7 +362,7 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
     <div class="filmsec-grid">
       <div class="filmframe">
         <div class="screen" id="heroFilm">
-          <img class="poster" src="images/hero/ibex-poster.jpg" alt="Zafriq's young brand ambassador, smiling">
+          <img class="poster" src="images/hero/ibex-poster.jpg" loading="lazy" width="900" height="1600" alt="Zafriq's young brand ambassador, smiling">
           <div class="playbtn" onclick="playHero()"><div class="disc"></div></div>
           <div class="filmcap">Ibex Main Street — a Zafriq home on film</div>
         </div>
@@ -355,6 +389,34 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
     </div>
     <div class="filters" id="filters"></div>
     <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<section id="process" class="process">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">How we work</div>
+        <h2>Four simple steps</h2>
+      </div>
+      <p>From your first message to the day we hand over — this is what happens, and what it costs to get started.</p>
+    </div>
+    <ol class="steps">
+      <li class="step"><div class="n">Step 01</div><h3>Send us a WhatsApp</h3><p>Tell us which rooms you're thinking about. Photos of the space and rough sizes help, but a simple "hello" is enough to start.</p></li>
+      <li class="step"><div class="n">Step 02</div><h3>We visit and measure</h3><p>We come to your home, measure properly and talk through layouts, boards, colours and handles with you.</p>
+        <div class="price"><b>K600</b> site consultation within Lusaka, fully refundable when you go ahead.</div></li>
+      <li class="step"><div class="n">Step 03</div><h3>Design and quote</h3><p>You get your design and a clear written quote, so you can see exactly what you are getting before anything is made.</p></li>
+      <li class="step"><div class="n">Step 04</div><h3>Built and fitted</h3><p>Everything is made to measure in our Mulalika Road workshop, then fitted in your home.</p></li>
+    </ol>
+    <ul class="proof">
+      <li>Made in our own workshop in Lusaka</li>
+      <li>Shelves sit on board supports — strong enough to hold even if someone steps on one</li>
+      <li>Whole homes or a single room</li>
+    </ul>
+    <div class="cta-row">
+      <a class="btn solid" href="https://wa.me/260764913876?text=Hi%20Zafriq%2C%20I%27d%20like%20to%20book%20a%20site%20consultation." target="_blank" rel="noopener">Book a site consultation on WhatsApp</a>
+      <a class="btn ghost" href="#contact">Visit the workshop</a>
+    </div>
   </div>
 </section>
 
@@ -401,6 +463,11 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
   </div>
 </footer>
 
+<a class="wabar" href="https://wa.me/260764913876?text=Hi%20Zafriq%2C%20I%27d%20like%20to%20talk%20about%20a%20project." target="_blank" rel="noopener" aria-label="Chat with Zafriq on WhatsApp, +260 764 913 876">
+  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+  <span>WhatsApp us <small>· +260 764 913 876</small></span>
+</a>
+
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Project" onclick="if(event.target===this)closeModal()">
   <div class="sheet" id="sheet"></div>
 </div>
@@ -422,6 +489,11 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
 <script>
 
 /* ---------- rendering (you don't need to touch anything below) ---------- */
+/* lighter copies for cards and gallery tiles (images/thumbs/…); the full photo
+   opens in the viewer. If a thumb is missing (e.g. a brand-new project), the
+   browser quietly falls back to the original. */
+const thumbSrc = s => (s && s.indexOf('images/')===0) ? 'images/thumbs/'+s.slice(7) : s;
+const FB = `onerror="if(this.dataset.full&&this.src.indexOf(this.dataset.full)<0){this.src=this.dataset.full}"`;
 /* the type chips, in display order. A chip only appears if a project has it. */
 const TYPE_ORDER = ["Kitchens","Bedroom Wardrobes","Walk-in Closets","Vanities","Home Bars","Pantries","Media Walls"];
 /* singular labels for the "Contains" line on cards */
@@ -439,7 +511,7 @@ function card(p, i){
   const hasImg = !!p.cover;
   const wide = p.featured && (i<2);
   const thumb = hasImg
-    ? `<img src="${p.cover}" alt="${p.title} by Zafriq Interiors" loading="lazy">`
+    ? `<img src="${thumbSrc(p.cover)}" data-full="${p.cover}" ${FB} alt="${p.title} by Zafriq Interiors" loading="lazy">`
     : `<div class="ph"><span>Photos coming</span><b>${p.title}</b></div>`;
   const tags = [
     p.video? `<span class="tag video">On film</span>`:"",
@@ -472,7 +544,7 @@ function containsCatsFor(cur){
 /* a single ROOM card (e.g. one kitchen) — opens its project's gallery at that room */
 function roomCard(p, roomType, img){
   const thumb = img
-    ? `<img src="${img}" alt="${roomType} — ${p.title} by Zafriq Interiors" loading="lazy">`
+    ? `<img src="${thumbSrc(img)}" data-full="${img}" ${FB} alt="${roomType} — ${p.title} by Zafriq Interiors" loading="lazy">`
     : `<div class="ph"><span>Photos coming</span><b>${p.title}</b></div>`;
   return `<button class="card" onclick="openModal('${p.id}','${roomType.replace(/'/g,"\\'")}')">
     <div class="thumb">${thumb}<div class="revline"></div></div>
@@ -514,6 +586,7 @@ function setFilter(c){ current=c; renderFilters(); renderGrid(); syncCatPills();
 /* images may be plain paths or {src, cap} objects */
 const imgSrc = i => (i && i.src) || i;
 const imgCap = i => (i && i.cap) || "";
+
 function photoList(p){
   const out=[];
   if(p.rooms && p.rooms.length) p.rooms.forEach(r=>(r.images||[]).forEach(i=>out.push({src:imgSrc(i), cap:imgCap(i), room:r.type})));
@@ -534,7 +607,7 @@ function openModal(id, roomType){
   const rooms = (p.rooms&&p.rooms.length) ? p.rooms.map(r=>r.type) : (p.contains||[]).map(t=>UNIT[t]||t);
   let gal="", idx=0;
   const fig = (ph, lead)=>{ const i=idx++; const alt=`${p.title}${ph.room?' — '+ph.room:''}${ph.cap?': '+ph.cap:''}`;
-    return `<button type="button" class="gfig${lead?' lead':''}" onclick="openLightbox(${i})" aria-label="Enlarge photo ${i+1}: ${esc(alt)}"><img src="${ph.src}" alt="${esc(alt)} by Zafriq Interiors" loading="lazy"><span class="zoom">⤢ Enlarge</span></button>`; };
+    return `<button type="button" class="gfig${lead?' lead':''}" onclick="openLightbox(${i})" aria-label="Enlarge photo ${i+1}: ${esc(alt)}"><img src="${lead?ph.src:thumbSrc(ph.src)}" data-full="${ph.src}" ${FB} alt="${esc(alt)} by Zafriq Interiors" loading="lazy"><span class="zoom">⤢ Enlarge</span></button>`; };
   if(p.rooms && p.rooms.length){
     gal += p.rooms.map(r=>{
       const n=(r.images||[]).length;
