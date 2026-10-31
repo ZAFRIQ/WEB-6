@@ -55,6 +55,7 @@ header{position:sticky;top:0;z-index:50;background:rgba(241,234,222,.82);backdro
 nav.links{display:flex;gap:30px;align-items:center}
 nav.links a{font-size:14px;text-decoration:none;color:var(--ink);opacity:.8}
 nav.links a:hover{opacity:1;color:var(--timber)}
+nav.links a[aria-current="true"]{opacity:1;color:var(--timber);text-decoration:underline;text-underline-offset:6px}
 .wa{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-decoration:none;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:2px;white-space:nowrap}
 .wa:hover{background:var(--timber)}
 /* pinned category bar (second tier of the sticky header) */
@@ -246,6 +247,11 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
 .likethis a:hover{background:var(--bronze);border-color:var(--bronze)}
 .likethis button{background:transparent;color:var(--paper);border:1px solid rgba(241,234,222,.5)}
 .likethis button:hover{border-color:var(--paper)}
+.mbar{display:none}
+/* scrolling button rows: a soft fade on the edge that has more buttons */
+.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px);mask-image:linear-gradient(90deg,transparent,#000 44px)}
+.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
 .card .count{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--paper);background:rgba(23,19,14,.72);padding:6px 9px;border-radius:999px;position:absolute;left:10px;top:10px}
 
 /* full-screen photo viewer */
@@ -281,8 +287,24 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
   .bar>.actions{order:2;flex:0 0 auto}
   nav.links{order:3;flex-basis:100%;display:flex;gap:8px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px;scrollbar-width:none;-ms-overflow-style:none}
   nav.links::-webkit-scrollbar{display:none}
-  nav.links a{flex:0 0 auto;opacity:1;background:rgba(23,19,14,.05);border:1px solid var(--line);padding:0 16px;min-height:42px;display:inline-flex;align-items:center;border-radius:999px;white-space:nowrap;font-size:15px}
+  nav.links a{flex:0 0 auto;opacity:1;background:rgba(23,19,14,.05);border:1px solid var(--line);padding:0 16px;min-height:44px;display:inline-flex;align-items:center;border-radius:999px;white-space:nowrap;font-size:15px}
   nav.links a:hover{background:var(--ink);color:var(--paper)}
+  nav.links a[aria-current="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);text-decoration:none}
+  /* the big green bar at the bottom is the phone WhatsApp button, so the small
+     top one steps aside and the brand line gets room to be readable */
+  .bar>.actions{display:none!important}
+  .brand .brandsub{font-size:11px}
+  /* the same five room buttons are pinned in the header just above,
+     so on phones the hero shows the kitchen photo sooner instead */
+  .hero .caps{display:none}
+  .hero .wrap{padding-top:40px;padding-bottom:48px;gap:30px}
+  /* project pop-up: Back + WhatsApp within thumb reach at the bottom */
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:110;gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(241,234,222,.97);border-top:1px solid var(--line);box-shadow:0 -6px 18px -10px rgba(0,0,0,.35)}
+  .mbar button,.mbar a{flex:1 1 0;min-height:52px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;font:600 16px/1.1 var(--body);text-decoration:none;cursor:pointer;text-align:center;padding:0 12px}
+  .mbar button{background:transparent;border:1.5px solid var(--ink);color:var(--ink)}
+  .mbar a{background:#1f7a4d;border:1.5px solid #1f7a4d;color:#fff}
+  .sheet{margin-bottom:76px}
+  .modal{backdrop-filter:none}
   .gal{grid-template-columns:1fr}
   .spec{grid-template-columns:1fr 1fr}
 }
@@ -645,7 +667,8 @@ function openModal(id, roomType){
       <div><h4>Want something like ${esc(p.title)}?</h4><p>Send us a WhatsApp — we'll talk through your space and what's possible.</p></div>
       <div class="acts"><a href="${waLink(p)}" target="_blank" rel="noopener">WhatsApp us about this</a>
       <button type="button" onclick="openModal('${next.id}')">Next project: ${esc(next.title)} →</button></div>
-    </div>`;
+    </div>
+    <div class="mbar"><button type="button" onclick="closeModal()" aria-label="Close and go back to all projects">← All projects</button><a href="${waLink(p)}" target="_blank" rel="noopener" aria-label="WhatsApp Zafriq about ${esc(p.title)}">WhatsApp us</a></div>`;
   const m=document.getElementById('modal'); m.classList.add('open'); m.scrollTop=0; document.body.style.overflow='hidden';
   if(!lastFocus) lastFocus=document.activeElement;
   document.getElementById('modalClose').focus({preventScroll:true});
@@ -707,6 +730,36 @@ document.addEventListener('click',function(e){
   if(!el) return;
   e.preventDefault(); scrollToEl(el);
 });
+
+/* ---------- "you are here" + scroll hints for the header button rows ----------
+   The menu button for the section on screen turns dark, and the row slides so
+   that button is always visible. A soft fade shows when more buttons sit off
+   to the side, so it's clear the row can be swiped. */
+function edgeHint(row){
+  const upd=()=>{ const max=row.scrollWidth-row.clientWidth;
+    row.classList.toggle('more-r', max>4 && row.scrollLeft<max-4);
+    row.classList.toggle('more-l', max>4 && row.scrollLeft>4); };
+  row.addEventListener('scroll',upd,{passive:true}); window.addEventListener('resize',upd); upd();
+}
+['nav','catnav'].forEach(id=>{ const r=document.getElementById(id); if(r) edgeHint(r); });
+(function(){
+  const nav=document.getElementById('nav'); if(!nav||!('IntersectionObserver' in window)) return;
+  const links=[...nav.querySelectorAll('a[href^="#"]')];
+  const secs=links.map(a=>document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+  let active=null;
+  function mark(id){
+    if(id===active) return; active=id;
+    links.forEach(a=>{ const on=a.getAttribute('href')==='#'+id; a.setAttribute('aria-current', on?'true':'false');
+      if(on && nav.scrollWidth>nav.clientWidth){ nav.scrollTo({left:Math.max(0,a.offsetLeft-nav.offsetLeft-16),behavior:'smooth'}); } });
+  }
+  const vis=new Map();
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>vis.set(e.target.id, e.isIntersecting));
+    const firstOn=secs.find(s=>vis.get(s.id));
+    mark(firstOn?firstOn.id:null);
+  },{rootMargin:'-45% 0px -50% 0px'});
+  secs.forEach(s=>io.observe(s));
+})();
 </script>
 </body>
 </html>
