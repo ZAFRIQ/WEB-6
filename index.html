@@ -28,12 +28,13 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#17130E; --paper:#F1EADE; --timber:#A9784B; --bronze:#C6A06A;
-  --stone:#6E6A63; --timber-ink:#85552A; --char:#241F19; --line:rgba(23,19,14,.14); --line-d:rgba(241,234,222,.16);
-  --disp:"Fraunces",Georgia,serif; --body:"Inter",system-ui,sans-serif; --mono:"Space Mono",monospace;
+  /* Nov 2026 theme: warm cream + espresso walnut + aged bronze */
+  --ink:#1C1712; --paper:#F6F1E8; --clay:#ECE2D2; --timber:#A9784B; --bronze:#D3A86C;
+  --stone:#5F5A52; --timber-ink:#85552A; --char:#2A2019; --walnut:#2A2019; --line:rgba(28,23,18,.14); --line-d:rgba(246,241,232,.16);
+  --disp:"Fraunces",Georgia,serif; --body:"Inter",system-ui,sans-serif; --mono:"Inter",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -106,7 +107,7 @@ nav.links a[aria-current="true"]{opacity:1;color:var(--timber);text-decoration:u
 .filmsec-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:56px;align-items:center}
 .filmsec-copy p{color:#d9cdb6;max-width:46ch;margin:18px 0 0}
 .filmsec-copy .amb{font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--bronze);margin-top:22px}
-.filmsec .btn.ghost.light{color:var(--paper);border-color:var(--paper);margin-top:26px;display:inline-block}
+.filmsec .btn.ghost.light{color:var(--paper);border-color:var(--paper);margin-top:26px;display:inline-flex}
 .filmsec .btn.ghost.light:hover{background:var(--paper);color:var(--ink)}
 
 /* sections */
@@ -122,7 +123,7 @@ section{padding:88px 0;position:relative;scroll-margin-top:90px}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 
 /* grid */
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:22px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:22px;grid-auto-flow:row dense}
 .card{grid-column:span 4;position:relative;border:1px solid var(--line);background:#fff;border-radius:3px;overflow:hidden;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit;display:flex;flex-direction:column}
 .card.wide{grid-column:span 8}
 .card .thumb{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--char)}
@@ -193,7 +194,7 @@ section{padding:88px 0;position:relative;scroll-margin-top:90px}
 .cinfo h4{font-family:var(--mono);font-weight:400;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--bronze);margin:0 0 10px}
 .cinfo a{color:var(--paper);text-decoration:none;border-bottom:1px solid var(--bronze)}
 .cinfo p{margin:0;color:#d9cdb6;font-size:16px;line-height:1.55}
-.contact .btn.solid{background:var(--paper);color:var(--ink);border-color:var(--paper);margin-top:34px;display:inline-block}
+.contact .btn.solid{background:var(--paper);color:var(--ink);border-color:var(--paper);margin-top:34px;display:inline-flex}
 .contact .btn.solid:hover{background:var(--bronze);border-color:var(--bronze)}
 footer{background:var(--ink);color:#b3a790;border-top:1px solid var(--line-d);padding:36px 0 40px;font-size:16px;line-height:1.55}
 footer .wrap{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:26px}
@@ -309,7 +310,7 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
   .spec{grid-template-columns:1fr 1fr}
 }
 @media(max-width:560px){
-  .card,.card.wide{grid-column:span 12} .wrap{padding:0 16px}
+  .card,.card.wide{grid-column:span 12} .wrap{padding:0 16px} .wrap.bar{padding-top:11px;padding-bottom:11px}
   .steps{grid-template-columns:1fr}
   .catwrap{height:50px}
   .modal{padding:0} .sheet{border-radius:0;border:0;min-height:100%}
@@ -318,6 +319,75 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
   .likethis{margin:0 12px 28px;padding:22px 18px}
   .lb-nav{width:52px;height:52px;top:auto;bottom:8px;transform:none}
   .lb-stage{padding-bottom:68px}
+}
+
+/* ===== Nov 2026 theme layer =====
+   One quiet serif for headings (Fraunces) + one clear sans for everything
+   else (Inter). Labels and buttons are no longer tiny spaced-out capitals:
+   buttons read as normal words at 16px, so they are easier for everyone. */
+body{background:var(--paper)}
+header{background:rgba(246,241,232,.92)}
+.catbar{background:rgba(236,226,210,.78)}
+.reveal-lines{opacity:.28}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.14em}
+.catlabel{font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--stone)}
+.catpill,.chip,.caps button{font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;border-radius:999px;color:var(--ink);border-color:rgba(28,23,18,.22)}
+.chip{padding:0 18px;min-height:46px}
+.chip[aria-pressed="true"]{background:var(--walnut);border-color:var(--walnut);color:var(--paper)}
+.catpill[aria-pressed="true"]{background:var(--timber-ink);border-color:var(--timber-ink)}
+.btn{font-size:16px;font-weight:600;letter-spacing:0;border-radius:999px;padding:0 26px;min-height:54px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.btn.solid{background:var(--walnut);border-color:var(--walnut)}
+.btn.solid:hover{background:var(--timber-ink);border-color:var(--timber-ink)}
+.btn.wa-ic::before{content:"";width:20px;height:20px;flex:0 0 20px;background:currentColor;-webkit-mask:var(--wa-svg) center/contain no-repeat;mask:var(--wa-svg) center/contain no-repeat}
+:root{--wa-svg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z'/%3E%3C/svg%3E")}
+.wa{font-size:15px;font-weight:600;letter-spacing:0;border-radius:999px;padding:11px 18px;background:var(--walnut)}
+.hero h1{font-weight:400}
+.hero h1 em,.filmsec h2 em,.contact h2 em{font-weight:400}
+.lead{color:#3a3129}
+.herostill{border-radius:14px}
+.herostill .stillcap,.filmcap{font-size:13px;font-weight:600;letter-spacing:.04em}
+.filmsec,.locations,.contact,footer,.likethis{background:var(--walnut)}
+.filmsec-copy .amb{font-size:14px;font-weight:600;letter-spacing:.06em}
+.filmframe{border-radius:16px;background-image:linear-gradient(180deg,#efe4d2,#d9c6a6)}
+.filmframe .screen{border-radius:10px}
+/* cards: softer corners, a clay frame, larger readable labels */
+.card{border-radius:12px;border-color:rgba(28,23,18,.10);box-shadow:0 1px 2px rgba(28,23,18,.05),0 12px 28px -18px rgba(28,23,18,.35)}
+.card .meta{padding:18px 20px 20px}
+.card .loc{font-size:13px;font-weight:600;letter-spacing:.08em}
+.card h3{font-size:25px}
+.card .contains{font-size:14px;letter-spacing:0;text-transform:none;color:#5a5045}
+.card .contains b{font-weight:600}
+.tag{font-size:13px;letter-spacing:0;text-transform:none;border-radius:999px;padding:5px 11px;color:#4a4136}
+.card .count{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;background:rgba(28,23,18,.75)}
+/* process: a clay band so the steps stand apart from the cream */
+.process{background:var(--clay)}
+.step{border-radius:12px;border-color:rgba(28,23,18,.10)}
+.step .n{font-size:14px;font-weight:600;letter-spacing:.1em}
+.step .price{border-radius:0 8px 8px 0}
+.locgrid div{color:#d9cdb6}
+.locgrid div i{font-size:13px;letter-spacing:.04em}
+.cinfo h4,footer h4{font-size:13px;font-weight:600;letter-spacing:.12em}
+.contact .btn.solid{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.contact .btn.solid:hover{background:var(--bronze);border-color:var(--bronze)}
+footer{color:#cdbfa8}
+/* project pop-up */
+.sheet{border-radius:14px}
+.sheetbar{background:rgba(246,241,232,.95)}
+.sheetbar .crumb,.sheet .loc{font-size:13px;font-weight:600;letter-spacing:.08em}
+.spec dt{font-size:13px;font-weight:600;letter-spacing:.08em}
+.galgroup small,.roomnav small{font-size:13px;font-weight:600;letter-spacing:.04em}
+.gfig img{border-radius:8px}
+.likethis{border-radius:12px}
+.likethis a,.likethis button{font-size:16px;font-weight:600;letter-spacing:0;border-radius:999px;padding:0 22px;min-height:52px}
+.galnote{font-size:15px;letter-spacing:0}
+.lb-count{font-size:15px;font-weight:600}
+.lb-hint{font-size:13px;letter-spacing:.04em;text-transform:none}
+@media(max-width:900px){
+  .mbar{background:rgba(246,241,232,.97)}
+}
+@media(max-width:560px){
+  .sheet{border-radius:0}
+  .cta-row .btn{flex:1 1 100%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -368,7 +438,7 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
         <button type="button" onclick="quickFilter('Kitchens')">Kitchens</button><button type="button" onclick="quickFilter('Wardrobes &amp; Closets')">Wardrobes &amp; closets</button><button type="button" onclick="quickFilter('Vanities')">Vanities</button><button type="button" onclick="quickFilter('Media Walls')">Media walls</button><button type="button" onclick="quickFilter('Bars')">Bars</button>
       </div>
       <div class="cta-row">
-        <a class="btn solid" href="https://wa.me/260764913876?text=Hi%20Zafriq%2C%20I%27d%20like%20to%20start%20a%20project." target="_blank" rel="noopener">Start your project</a>
+        <a class="btn solid wa-ic" href="https://wa.me/260764913876?text=Hi%20Zafriq%2C%20I%27d%20like%20to%20start%20a%20project." target="_blank" rel="noopener">Start your project</a>
         <a class="btn ghost" href="#work">See the work</a>
       </div>
     </div>
@@ -436,7 +506,7 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
       <li>Whole homes or a single room</li>
     </ul>
     <div class="cta-row">
-      <a class="btn solid" href="https://wa.me/260764913876?text=Hi%20Zafriq%2C%20I%27d%20like%20to%20book%20a%20site%20consultation." target="_blank" rel="noopener">Book a site consultation on WhatsApp</a>
+      <a class="btn solid wa-ic" href="https://wa.me/260764913876?text=Hi%20Zafriq%2C%20I%27d%20like%20to%20book%20a%20site%20consultation." target="_blank" rel="noopener">Book a site consultation on WhatsApp</a>
       <a class="btn ghost" href="#contact">Visit the workshop</a>
     </div>
   </div>
@@ -459,7 +529,7 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
     <div>
       <p>Zafriq Interiors is a Lusaka cabinetry studio making bespoke fitted kitchens, wardrobes, vanities, bars and media walls. We take on whole homes — kitchen to cinema wall — and single rooms with the same care.</p>
       <p>Recent homes span Chamba Valley, Ibex Main Street, Silverest, Chalala and several Meanwood estates. Small team, founder-led, and particular about the details you only notice up close: the reveal on a handleless door, the seam on a waterfall edge, the way a slat wall quiets a room.</p>
-      <a class="btn ghost" href="https://wa.me/260764913876" target="_blank" rel="noopener" style="margin-top:24px;display:inline-block">Talk to us on WhatsApp</a>
+      <a class="btn ghost" href="https://wa.me/260764913876" target="_blank" rel="noopener" style="margin-top:24px">Talk to us on WhatsApp</a>
     </div>
   </div>
 </section>
@@ -468,7 +538,7 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
   <div class="wrap">
     <div class="eyebrow">Start a project</div>
     <h2>Let's build <em>yours</em>.</h2>
-    <a class="btn solid" href="https://wa.me/260764913876?text=Hi%20Zafriq%2C%20I%27d%20like%20a%20quote." target="_blank" rel="noopener">Message us on WhatsApp</a>
+    <a class="btn solid wa-ic" href="https://wa.me/260764913876?text=Hi%20Zafriq%2C%20I%27d%20like%20a%20quote." target="_blank" rel="noopener">Message us on WhatsApp</a>
     <div class="cinfo">
       <div><h4>WhatsApp</h4><p><a href="https://wa.me/260764913876" target="_blank" rel="noopener">+260 764 913 876</a></p></div>
       <div><h4>Workshop</h4><p>7212 Mulalika Road, Light Industrial Area, Lusaka — opposite the former Hammer &amp; Tang Auctioneers, near Stanbic Industrial branch.</p></div>
