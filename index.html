@@ -122,7 +122,7 @@ section{padding:88px 0;position:relative;scroll-margin-top:90px}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 
 /* grid */
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:22px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:22px;grid-auto-flow:row dense}
 .card{grid-column:span 4;position:relative;border:1px solid var(--line);background:#fff;border-radius:3px;overflow:hidden;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit;display:flex;flex-direction:column}
 .card.wide{grid-column:span 8}
 .card .thumb{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--char)}
@@ -309,7 +309,7 @@ footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-we
   .spec{grid-template-columns:1fr 1fr}
 }
 @media(max-width:560px){
-  .card,.card.wide{grid-column:span 12} .wrap{padding:0 16px}
+  .card,.card.wide{grid-column:span 12} .wrap{padding:0 16px} .wrap.bar{padding-top:11px;padding-bottom:11px}
   .steps{grid-template-columns:1fr}
   .catwrap{height:50px}
   .modal{padding:0} .sheet{border-radius:0;border:0;min-height:100%}
