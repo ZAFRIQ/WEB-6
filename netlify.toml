@@ -1,3 +1,10 @@
 [build]
   publish = "."
   command = ""
+
+# Let phones keep photos for a week instead of re-checking every one on each
+# visit (repeat visitors from WhatsApp/Facebook load the site faster).
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
