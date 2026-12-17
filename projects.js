@@ -60,7 +60,7 @@ const PROJECTS = [
       { type:"Walk-in closet", note:"Storm-grey matt, floor-to-ceiling: open shelving, hanging rails and drawers.", images:["images/chamba-valley/chamba-valley-closet-1.jpg","images/chamba-valley/chamba-valley-closet-2.jpg"] },
       { type:"Media wall", note:"Living-room and master-bedroom TV walls in Brookhill melamine over full-height acoustic slat panelling.", images:["images/chamba-valley/chamba-valley-media-1.jpg","images/chamba-valley/chamba-valley-media-2.jpg","images/chamba-valley/chamba-valley-media-3.jpg"] },
       { type:"Home bar", note:"A natural-oak bar with wine-bottle cubbies, a stemware rail and a glass-fronted display cabinet beside a glass-door drinks fridge.", images:["images/chamba-valley/chamba-valley-bar-1.jpg"] }
-    ], tags:["Six spaces"], featured:true },
+    ], tags:["Whole home"], featured:true },
 
   { id:"bonanza", title:"Bonanza", location:"Bonanza",
     contains:["Bedroom Wardrobes"],
