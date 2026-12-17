@@ -47,7 +47,7 @@ const PROJECTS = [
       { type:"Media wall", note:"An acoustic slat wall in natural board behind a floating TV console. The slats soften sound in the room, like a cinema wall.", images:["images/ibex-main-street/ibex-main-street-media-1.jpg","images/ibex-main-street/ibex-main-street-media-2.jpg"] },
       { type:"Home bar", note:"A natural-oak bar with a built-in glass-door drinks fridge, bronze-glass display cabinets, wine cubbies, a stemware rail and a warm backlit panel.", cover:"images/ibex-main-street/ibex-main-street-bar-2.jpg", images:["images/ibex-main-street/ibex-main-street-bar-1.jpg","images/ibex-main-street/ibex-main-street-bar-2.jpg"] }
     ],
-    tags:["Compound","On film"], featured:true },
+    tags:["Whole home","On film"], featured:true },
 
   { id:"chamba-valley", title:"Chamba Valley", location:"Chamba Valley",
     whole:true, contains:["Kitchens","Bedroom Wardrobes","Walk-in Closets","Media Walls","Home Bars"],
