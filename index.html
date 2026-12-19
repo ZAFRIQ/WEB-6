@@ -29,7 +29,12 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- fonts load without holding up the first paint (text shows straight away, then switches to the brand fonts) -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap"></noscript>
+<!-- the header wood texture and the first kitchen photo are the first big things on screen: fetch them early -->
+<link rel="preload" as="image" href="images/whitewood.jpg">
+<link rel="preload" as="image" href="images/thumbs/chalala/chalala-cover.jpg" imagesrcset="images/thumbs/chalala/chalala-cover.jpg 720w, images/chalala/chalala-cover.jpg 1000w" imagesizes="(max-width:900px) 340px, 420px" fetchpriority="high">
 <style>
 :root{
   /* Nov 2026 theme: warm cream + espresso walnut + aged bronze */
@@ -192,14 +197,14 @@ section{padding:88px 0;position:relative;scroll-margin-top:90px}
 .contact h2{color:var(--paper);font-size:clamp(34px,5vw,64px);margin:14px 0 0}
 .contact h2 em{font-style:italic;color:var(--bronze)}
 .cinfo{margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px;border-top:1px solid var(--line-d);padding-top:32px}
-.cinfo h4{font-family:var(--mono);font-weight:400;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--bronze);margin:0 0 10px}
+.cinfo h3{font-family:var(--mono);font-weight:400;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--bronze);margin:0 0 10px}
 .cinfo a{color:var(--paper);text-decoration:none;border-bottom:1px solid var(--bronze)}
 .cinfo p{margin:0;color:#d9cdb6;font-size:16px;line-height:1.55}
 .contact .btn.solid{background:var(--paper);color:var(--ink);border-color:var(--paper);margin-top:34px;display:inline-flex}
 .contact .btn.solid:hover{background:var(--bronze);border-color:var(--bronze)}
 footer{background:var(--ink);color:#b3a790;border-top:1px solid var(--line-d);padding:36px 0 40px;font-size:16px;line-height:1.55}
 footer .wrap{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:26px}
-footer h4{font-family:var(--mono);font-weight:400;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--bronze);margin:0 0 8px}
+footer h3{font-family:var(--mono);font-weight:400;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--bronze);margin:0 0 8px}
 footer p{margin:0}
 footer a{color:var(--paper)}
 footer .fbrand{font-family:var(--disp);font-size:20px;color:var(--paper);font-weight:600;letter-spacing:.02em}
@@ -367,7 +372,7 @@ header{background:rgba(246,241,232,.92)}
 .step .price{border-radius:0 8px 8px 0}
 .locgrid div{color:#d9cdb6}
 .locgrid div i{font-size:13px;letter-spacing:.04em}
-.cinfo h4,footer h4{font-size:13px;font-weight:600;letter-spacing:.12em}
+.cinfo h3,footer h3{font-size:13px;font-weight:600;letter-spacing:.12em}
 .contact .btn.solid{background:var(--paper);color:var(--ink);border-color:var(--paper)}
 .contact .btn.solid:hover{background:var(--bronze);border-color:var(--bronze)}
 footer{color:#cdbfa8}
@@ -469,6 +474,36 @@ body{background:#FDFCFA}
 /* Option A: clean white page, whitewashed-oak only on the header + browse bar */
 header{background:linear-gradient(rgba(253,252,250,.55),rgba(253,252,250,.55)),url(images/whitewood.jpg) center/700px auto repeat}
 .catbar{background:linear-gradient(rgba(253,252,250,.35),rgba(253,252,250,.35)),url(images/whitewood.jpg) center/700px auto repeat}
+
+/* ===== Week 51: trust + enquiries + speed =====
+   A tap-to-build WhatsApp message (tick your rooms, add your area, send),
+   and "Get directions" buttons that open the workshop in Google Maps. */
+.planner{margin-top:34px;background:rgba(246,241,232,.06);border:1px solid var(--line-d);border-radius:14px;padding:26px 26px 28px;max-width:860px}
+.planner h3{font-family:var(--disp);font-weight:500;font-size:28px;color:var(--paper);margin:0}
+.planner>p{margin:8px 0 0;color:#d9cdb6;font-size:16px;max-width:60ch}
+.planner fieldset{border:0;margin:22px 0 0;padding:0}
+.planner legend{font:600 16px/1.3 var(--body);color:var(--paper);margin-bottom:12px;padding:0}
+.planner legend small{font-weight:400;color:#cdbfa8}
+.pchips{display:flex;flex-wrap:wrap;gap:10px}
+.pchip{font:500 16px/1.2 var(--body);min-height:48px;padding:0 18px;border-radius:999px;border:1.5px solid rgba(246,241,232,.45);background:transparent;color:var(--paper);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.pchip::before{content:"";width:18px;height:18px;flex:0 0 18px;border-radius:5px;border:1.5px solid currentColor;box-sizing:border-box}
+.pchip[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.pchip[aria-pressed="true"]::before{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E") center/13px no-repeat;border-color:var(--ink)}
+.pchip:focus-visible,.planner input:focus-visible,.dirbtn:focus-visible{outline:3px solid var(--bronze);outline-offset:2px}
+.planner label{display:block;font:600 16px/1.3 var(--body);color:var(--paper)}
+.planner label small{font-weight:400;color:#cdbfa8}
+.planner input[type=text]{display:block;width:100%;max-width:420px;margin-top:10px;min-height:52px;padding:0 16px;border-radius:10px;border:1.5px solid rgba(246,241,232,.45);background:rgba(246,241,232,.08);color:var(--paper);font:400 17px/1.2 var(--body)}
+.planner input::placeholder{color:#a99c86}
+.planner .pfield{margin-top:22px}
+.planner .send{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px}
+.planner .send .btn{background:#1f7a4d;border-color:#1f7a4d;color:#fff;margin:0}
+.planner .send .btn:hover{background:#17603c;border-color:#17603c}
+.planner .send p{margin:0;color:#cdbfa8;font-size:15px;max-width:40ch}
+.dirbtn{display:inline-flex;align-items:center;gap:8px;margin-top:14px;min-height:48px;padding:0 18px;border-radius:999px;border:1.5px solid var(--bronze);color:var(--paper)!important;text-decoration:none!important;font:600 16px/1 var(--body)}
+.dirbtn:hover{background:var(--bronze);color:var(--ink)!important}
+.dirbtn svg{flex:0 0 18px}
+.faqlist .ans a.dirlink{display:inline-block;margin-top:4px}
+@media(max-width:560px){.planner{padding:22px 16px 24px}.planner h3{font-size:24px}.planner .send .btn{flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -506,6 +541,7 @@ header{background:linear-gradient(rgba(253,252,250,.55),rgba(253,252,250,.55)),u
   </div>
 </header>
 
+<main id="main">
 <a id="top"></a>
 <div class="hero">
   <div class="reveal-lines"></div>
@@ -522,8 +558,8 @@ header{background:linear-gradient(rgba(253,252,250,.55),rgba(253,252,250,.55)),u
         <a class="btn ghost" href="#work">See the work</a>
       </div>
     </div>
-    <button type="button" class="herostill" onclick="openModal('chalala')" aria-label="Open the Chalala kitchen project">
-      <img src="images/chalala/chalala-cover.jpg" alt="A Zafriq kitchen in cappuccino high-gloss with a waterfall island" width="1000" height="750" loading="eager" fetchpriority="high">
+    <button type="button" class="herostill" onclick="openModal('chalala')" aria-label="Chalala — cappuccino high-gloss. Tap to see this kitchen">
+      <img src="images/thumbs/chalala/chalala-cover.jpg" srcset="images/thumbs/chalala/chalala-cover.jpg 720w, images/chalala/chalala-cover.jpg 1000w" sizes="(max-width:900px) 340px, 420px" alt="A Zafriq kitchen in cappuccino high-gloss with a waterfall island" width="1000" height="750" loading="eager" fetchpriority="high">
       <div class="stillcap">Chalala — cappuccino high-gloss<br><b>Tap to see this kitchen</b></div>
     </button>
   </div>
@@ -560,7 +596,7 @@ header{background:linear-gradient(rgba(253,252,250,.55),rgba(253,252,250,.55)),u
     <div class="filmsec-grid">
       <div class="filmframe">
         <div class="screen" id="heroFilm">
-          <img class="poster" src="images/hero/ibex-poster.jpg" loading="lazy" width="900" height="1600" alt="Zafriq's young brand ambassador, smiling">
+          <img class="poster" src="images/thumbs/hero/ibex-poster.jpg" data-full="images/hero/ibex-poster.jpg" onerror="if(this.src.indexOf(this.dataset.full)<0)this.src=this.dataset.full" loading="lazy" decoding="async" width="900" height="1600" alt="Zafriq's young brand ambassador, smiling">
           <div class="playbtn" onclick="playHero()"><div class="disc"></div></div>
           <div class="filmcap">Ibex Main Street — a Zafriq home on film</div>
         </div>
@@ -636,7 +672,7 @@ header{background:linear-gradient(rgba(253,252,250,.55),rgba(253,252,250,.55)),u
       <details><summary>Can you do just one room?</summary>
         <div class="ans"><p>Yes. Many of our projects are whole homes, from the kitchen to the bar, but we take on single rooms — a wardrobe, a walk-in closet, a vanity or a TV wall — with the same care. Makeni and Olympia on this site are single-room projects.</p></div></details>
       <details><summary>Where is everything made? Can I visit?</summary>
-        <div class="ans"><p>Everything is made to measure in our own workshop at 7212 Mulalika Road, Light Industrial Area, Lusaka — opposite the former Hammer &amp; Tang Auctioneers, near Stanbic Bank Industrial branch. You're welcome to visit; send us a WhatsApp first so we know you're coming.</p></div></details>
+        <div class="ans"><p>Everything is made to measure in our own workshop at 7212 Mulalika Road, Light Industrial Area, Lusaka — opposite the former Hammer &amp; Tang Auctioneers, near Stanbic Bank Industrial branch. You're welcome to visit; send us a WhatsApp first so we know you're coming.</p><p><a class="dirlink" href="https://www.google.com/maps/search/?api=1&amp;query=7212+Mulalika+Road%2C+Light+Industrial+Area%2C+Lusaka%2C+Zambia" target="_blank" rel="noopener">Get directions in Google Maps →</a></p></div></details>
       <details><summary>What finishes can I choose?</summary>
         <div class="ans"><p>High-gloss and matt boards, woodgrain boards such as Brookhill, Monument Oak and Sahara grain, Storm Gray and white matt, with quartz or granite worktops and acoustic slat panels for TV walls. You can see each of these in our projects above — or send us a photo of something you like and we'll talk it through.</p></div></details>
       <details><summary>How strong are the shelves?</summary>
@@ -678,23 +714,57 @@ header{background:linear-gradient(rgba(253,252,250,.55),rgba(253,252,250,.55)),u
     <h2>Let's build <em>yours</em>.</h2>
     <a class="btn solid wa-ic" href="https://wa.me/260764913876?text=Hi%20Zafriq%2C%20I%27d%20like%20a%20quote." target="_blank" rel="noopener">Message us on WhatsApp</a>
     <p class="sendtip">Send a photo of your room and rough sizes with your first message — it helps us reply with useful answers.</p>
+    <form class="planner" id="planner" onsubmit="sendPlan(event)" aria-labelledby="plTitle">
+      <h3 id="plTitle">Not sure what to write? We'll help.</h3>
+      <p>Tick what you're thinking about and we'll write your WhatsApp message for you. It all stays editable before you send.</p>
+      <fieldset>
+        <legend>Which rooms? <small>(tick any)</small></legend>
+        <div class="pchips" id="plRooms">
+          <button type="button" class="pchip" aria-pressed="false" data-v="a kitchen">Kitchen</button>
+          <button type="button" class="pchip" aria-pressed="false" data-v="bedroom wardrobes">Wardrobes</button>
+          <button type="button" class="pchip" aria-pressed="false" data-v="a walk-in closet">Walk-in closet</button>
+          <button type="button" class="pchip" aria-pressed="false" data-v="a bathroom vanity">Vanity</button>
+          <button type="button" class="pchip" aria-pressed="false" data-v="a TV / media wall">TV wall</button>
+          <button type="button" class="pchip" aria-pressed="false" data-v="a home bar">Home bar</button>
+          <button type="button" class="pchip" aria-pressed="false" data-v="the whole home">Whole home</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Where is the home at? <small>(tick one)</small></legend>
+        <div class="pchips" id="plStage" data-single="1">
+          <button type="button" class="pchip" aria-pressed="false" data-v="still being built">Still being built</button>
+          <button type="button" class="pchip" aria-pressed="false" data-v="being renovated">Renovating</button>
+          <button type="button" class="pchip" aria-pressed="false" data-v="already lived in">Already living there</button>
+        </div>
+      </fieldset>
+      <div class="pfield">
+        <label for="plArea">Your area <small>(optional — e.g. Kabulonga)</small></label>
+        <input type="text" id="plArea" maxlength="60" autocomplete="address-level2" placeholder="Area or neighbourhood">
+      </div>
+      <div class="send">
+        <button type="submit" class="btn solid wa-ic">Write my WhatsApp message</button>
+        <p>WhatsApp opens with your message ready. Add a photo of the room and rough sizes, then press send.</p>
+      </div>
+    </form>
     <div class="cinfo">
-      <div><h4>WhatsApp</h4><p><a href="https://wa.me/260764913876" target="_blank" rel="noopener">+260 764 913 876</a></p><h4 style="margin-top:22px">Email</h4><p><a href="mailto:zafriqinteriors@outlook.com">zafriqinteriors@outlook.com</a></p></div>
-      <div><h4>Workshop</h4><p>7212 Mulalika Road, Light Industrial Area, Lusaka — opposite the former Hammer &amp; Tang Auctioneers, near Stanbic Bank Industrial branch.</p></div>
-      <div><h4>Studio</h4><p>Zafriq Interior Cabinets<br>A member of the African Loyalties Group of Companies</p></div>
+      <div><h3>WhatsApp</h3><p><a href="https://wa.me/260764913876" target="_blank" rel="noopener">+260 764 913 876</a></p><h3 style="margin-top:22px">Email</h3><p><a href="mailto:zafriqinteriors@outlook.com">zafriqinteriors@outlook.com</a></p></div>
+      <div><h3>Workshop</h3><p>7212 Mulalika Road, Light Industrial Area, Lusaka — opposite the former Hammer &amp; Tang Auctioneers, near Stanbic Bank Industrial branch.</p><a class="dirbtn" href="https://www.google.com/maps/search/?api=1&amp;query=7212+Mulalika+Road%2C+Light+Industrial+Area%2C+Lusaka%2C+Zambia" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Get directions</a></div>
+      <div><h3>Studio</h3><p>Zafriq Interior Cabinets<br>A member of the African Loyalties Group of Companies</p></div>
     </div>
   </div>
 </section>
 
+</main>
+
 <footer>
   <div class="wrap">
     <div><div class="fbrand">ZAFRIQ INTERIORS</div><p>Bespoke fitted cabinetry, Lusaka.<br>Member of the African Loyalties Group of Companies</p></div>
-    <div><h4>Visit the workshop</h4><p>7212 Mulalika Road, Light Industrial Area, Lusaka — opposite the former Hammer &amp; Tang Auctioneers, near Stanbic Bank Industrial branch.</p></div>
-    <div><h4>WhatsApp</h4><p><a href="https://wa.me/260764913876" target="_blank" rel="noopener">+260 764 913 876</a></p><p style="margin-top:10px"><a href="mailto:zafriqinteriors@outlook.com">zafriqinteriors@outlook.com</a></p><p style="margin-top:10px"><a href="/privacy.html">Privacy Policy</a></p></div>
+    <div><h3>Visit the workshop</h3><p>7212 Mulalika Road, Light Industrial Area, Lusaka — opposite the former Hammer &amp; Tang Auctioneers, near Stanbic Bank Industrial branch.</p><a class="dirbtn" href="https://www.google.com/maps/search/?api=1&amp;query=7212+Mulalika+Road%2C+Light+Industrial+Area%2C+Lusaka%2C+Zambia" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Get directions</a></div>
+    <div><h3>WhatsApp</h3><p><a href="https://wa.me/260764913876" target="_blank" rel="noopener">+260 764 913 876</a></p><p style="margin-top:10px"><a href="mailto:zafriqinteriors@outlook.com">zafriqinteriors@outlook.com</a></p><p style="margin-top:10px"><a href="/privacy.html">Privacy Policy</a></p></div>
   </div>
 </footer>
 
-<a class="wabar" href="https://wa.me/260764913876?text=Hi%20Zafriq%2C%20I%27d%20like%20to%20talk%20about%20a%20project." target="_blank" rel="noopener" aria-label="Chat with Zafriq on WhatsApp, +260 764 913 876">
+<a class="wabar" href="https://wa.me/260764913876?text=Hi%20Zafriq%2C%20I%27d%20like%20to%20talk%20about%20a%20project." target="_blank" rel="noopener" aria-label="WhatsApp us · +260 764 913 876">
   <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
   <span>WhatsApp us <small>· +260 764 913 876</small></span>
 </a>
@@ -742,7 +812,7 @@ function card(p, i){
   const hasImg = !!p.cover;
   const wide = p.featured && (i<2);
   const thumb = hasImg
-    ? `<img src="${thumbSrc(p.cover)}" data-full="${p.cover}" ${FB} alt="${p.title} by Zafriq Interiors" loading="lazy">`
+    ? `<img src="${thumbSrc(p.cover)}" data-full="${p.cover}" ${FB} alt="${p.title} by Zafriq Interiors" width="720" height="540" loading="lazy" decoding="async">`
     : `<div class="ph"><span>Photos coming</span><b>${p.title}</b></div>`;
   const tags = [
     p.video? `<span class="tag video">On film</span>`:"",
@@ -775,7 +845,7 @@ function containsCatsFor(cur){
 /* a single ROOM card (e.g. one kitchen) — opens its project's gallery at that room */
 function roomCard(p, roomType, img, room){
   const thumb = img
-    ? `<img src="${thumbSrc(img)}" data-full="${img}" ${FB} alt="${roomType} — ${p.title} by Zafriq Interiors" loading="lazy">`
+    ? `<img src="${thumbSrc(img)}" data-full="${img}" ${FB} alt="${roomType} — ${p.title} by Zafriq Interiors" width="720" height="540" loading="lazy" decoding="async">`
     : `<div class="ph"><span>Photos coming</span><b>${p.title}</b></div>`;
   const n = room ? (room.images||[]).length : photoList(p).length;
   const count = n ? `<span class="count">${n} photo${n>1?'s':''}</span>` : "";
@@ -795,8 +865,8 @@ function renderShowcase(){
   document.getElementById('scTitle').innerHTML=`${esc(p.title)}, <em>room by room</em>.`;
   document.getElementById('scLead').textContent=`We usually fit out whole homes, not just one room. This is one property we fitted from kitchen to bar — tap a room to see it.`;
   box.innerHTML=p.rooms.slice(0,5).map((r,i)=>{ const im=r.cover||(r.images&&r.images[0])||p.cover, n=(r.images||[]).length, big=i===0;
-    return `<button type="button" class="rtile${big?' big':''}" onclick="openModal('${p.id}','${r.type.replace(/'/g,"\\'")}')" aria-label="See the ${esc(r.type)} at ${esc(p.title)} — ${n} photos">
-      <div class="ph2"><img src="${thumbSrc(im)}" data-full="${im}" ${FB} alt="${esc(r.type)} at ${esc(p.title)} by Zafriq Interiors" loading="lazy"></div>
+    return `<button type="button" class="rtile${big?' big':''}" onclick="openModal('${p.id}','${r.type.replace(/'/g,"\\'")}')" aria-label="${esc(r.type)}, ${n} photo${n!==1?'s':''} — at ${esc(p.title)}">
+      <div class="ph2"><img src="${thumbSrc(im)}" data-full="${im}" ${FB} alt="${esc(r.type)} at ${esc(p.title)} by Zafriq Interiors" width="720" height="540" loading="lazy" decoding="async"></div>
       <div class="rl"><span>${esc(r.type)}</span><small>${n} photo${n!==1?'s':''}</small>${big?'<span class="go" aria-hidden="true">→</span>':''}</div></button>`; }).join("");
 }
 function renderGrid(){
@@ -957,6 +1027,28 @@ function renderLocations(){
   document.getElementById('locgrid').innerHTML=locs.map((l,i)=>`<div><i>${String(i+1).padStart(2,'0')}</i>${l}</div>`).join("");
 }
 renderFilters(); renderGrid(); renderLocations(); renderShowcase(); renderFacts();
+
+/* ---------- "write my WhatsApp message" helper ---------- */
+document.querySelectorAll('#planner .pchips').forEach(g=>g.addEventListener('click',e=>{
+  const b=e.target.closest('.pchip'); if(!b) return;
+  const on=b.getAttribute('aria-pressed')!=='true';
+  if(g.dataset.single) g.querySelectorAll('.pchip').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed', on?'true':'false');
+}));
+function sendPlan(e){
+  e.preventDefault();
+  const pick=id=>[...document.querySelectorAll('#'+id+' .pchip[aria-pressed="true"]')].map(b=>b.dataset.v);
+  const rooms=pick('plRooms'), stage=pick('plStage')[0], area=(document.getElementById('plArea').value||'').trim();
+  const list=rooms.length>1 ? rooms.slice(0,-1).join(', ')+' and '+rooms[rooms.length-1] : (rooms[0]||'');
+  let msg='Hi Zafriq, I found you on your website.';
+  msg+= list ? ` I'm interested in ${list}.` : ` I'd like to talk about a project.`;
+  if(stage) msg+=` The home is ${stage}.`;
+  if(area) msg+=` It's in ${area}.`;
+  msg+=` I'll send a photo of the space and rough sizes.`;
+  const l=document.createElement('a'); l.href='https://wa.me/260764913876?text='+encodeURIComponent(msg); l.target='_blank'; l.rel='noopener';
+  document.body.appendChild(l); l.click(); l.remove();
+}
+
 
 /* ---------- sticky-header-aware smooth scrolling ----------
    Because the header is pinned, jump every in-page link to just below it so
