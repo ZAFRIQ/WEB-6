@@ -9,17 +9,17 @@
   [headers.values]
     Cache-Control = "public, max-age=604800"
 
-# Business app (/app): never cache the service worker or the page itself,
-# so installed phones and laptops pick up each new version, and keep the
-# app out of Google.
-[[headers]]
-  for = "/app/*"
-  [headers.values]
-    X-Robots-Tag = "noindex, nofollow"
-    Cache-Control = "no-cache"
+# Business app: it now has its own site, alzafriq.netlify.app (built from
+# the app/ folder with app/netlify.toml). Anyone opening the old /app
+# address is sent there.
+[[redirects]]
+  from = "/app"
+  to = "https://alzafriq.netlify.app/"
+  status = 301
+  force = true
 
-[[headers]]
-  for = "/app/sw.js"
-  [headers.values]
-    Cache-Control = "no-cache, no-store, must-revalidate"
-    Service-Worker-Allowed = "/app/"
+[[redirects]]
+  from = "/app/*"
+  to = "https://alzafriq.netlify.app/:splat"
+  status = 301
+  force = true
