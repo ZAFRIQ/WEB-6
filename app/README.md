@@ -30,6 +30,23 @@ refresh must not edit anything inside `app/`.
 Supabase pauses free projects that nobody uses for a week; opening the app
 regularly keeps it awake. If it pauses, press **Restore** in Supabase.
 
+## Edward's leads in the app (one time, after sync is on)
+
+Edward's Telegram lead alerts and buttons already save every lead in the
+`lead_status` table of the same Supabase project. To let the app show them:
+
+1. In Supabase open **SQL Editor → New query**, paste everything from
+   `supabase-edward-leads.sql`, and press **Run**. It adds the site-visit time
+   and note to each lead and lets only your login read and mark the leads.
+2. In the app open **Leads → From Edward**.
+
+Each lead can be marked **Booked** (with the site-visit date and time),
+**No answer** (with when to try again), **Denied**, or **Call back when ready**
+(with a date). The same choices are on the Telegram alert buttons, and both
+save to the same place, so marking a lead in one shows in the other.
+Booked visits and call-backs appear in Reminders and can be added to Google
+Calendar so the phone rings.
+
 ## Bringing in the Job Tracker
 
 In Google Sheets open the Zafriq Job Tracker → **File → Download →
@@ -44,6 +61,8 @@ clients and keeps payments recorded in the app.
 | `index.html` | Screen layout and styles |
 | `app.js` | Screens, reminders, imports and sync logic |
 | `sync.js` | Talks to the Supabase database |
+| `edward.js` | Leads from Edward (Leads → From Edward) |
 | `sw.js` | Offline support and updates (bump `VERSION` on every change) |
 | `manifest.webmanifest`, `icons/` | What makes it installable |
 | `supabase-setup.sql` | One-time database setup |
+| `supabase-edward-leads.sql` | One-time setup for Edward's leads in the app |

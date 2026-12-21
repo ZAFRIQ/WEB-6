@@ -63,6 +63,9 @@ const Sync = (() => {
 
     signOut(){ delete cfg.session; write(); },
 
+    /* Signed-in call to the database, used for Edward's leads. */
+    api(path, opts){ return call(path, opts || {}, true); },
+
     /* Returns {data, updated_at} or null when nothing is saved online yet. */
     async pull(){
       const rows = await call('/rest/v1/zafriq_store?select=data,updated_at&user_id=eq.' + encodeURIComponent(cfg.session.user_id));

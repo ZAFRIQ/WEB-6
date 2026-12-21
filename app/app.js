@@ -12,7 +12,7 @@
 const STORE_KEY = 'zafriq_data_v2';
 const OLD_STORE_KEY = 'zafriq_data_v1';
 const META_KEY = 'zafriq_meta_v2';
-const APP_VERSION = '2.1.2';
+const APP_VERSION = '2.2.0';
 const CUR = 'K';
 
 const STAGES = ['Survey','Design','Quoted','Contract agreed','Deposit paid','In production','Installed','Balance paid','Lost'];
@@ -176,6 +176,7 @@ function buildReminders(){
         cal:{key:'payroll-'+toISO(next), date:toISO(next), title:'Zafriq: payroll day', details:`${DB.staff.length} staff · ${money(total)} basic salaries`}});
     }
   }
+  if (typeof edReminders === 'function') R.push(...edReminders());
   R.sort((a,b)=>a.sort-b.sort);
   return R;
 }
@@ -229,13 +230,14 @@ function renderNav(){
     ${SIDE.map(t=>`<button class="side-btn ${t.id===current?'active':''}" onclick="go('${t.id}')">${svg(t.icon)} ${t.label}</button>`).join('')}
     <div class="side-foot"><span class="gold">ZAFRIQ INTERIOR CABINETS</span><br>A member of the African Loyalties Group of Companies<br>Lusaka, Zambia</div>`;
 }
-let filters = { jobs:'Active', leads:'Open', q:'' };
+let filters = { jobs:'Active', leads:'Open', q:'', leadsTab:'edward', edward:'To call' };
 function go(screen){
   current = screen;
   closeSheet();
   renderNav(); render();
   window.scrollTo(0,0);
   document.getElementById('fab').style.display = ['home','jobs','leads','money','team'].includes(screen) ? 'flex' : 'none';
+  if (['leads','home','reminders'].includes(screen) && Sync.signedIn() && Date.now() - Edward.fetchedAt() > 20000) edRefresh(false);
 }
 function render(){
   const s = document.getElementById('screen');
@@ -273,7 +275,7 @@ function screenHome(){
   const mStart = toISO(new Date(t.getFullYear(),t.getMonth(),1));
   const inMonth = DB.payments.filter(p=>p.date>=mStart).reduce((s,p)=>s+num(p.amount),0);
   const urgent = REM.filter(r=>r.type!=='info').slice(0,4);
-  const openLeads = DB.leads.filter(l=>!['Converted','Lost'].includes(l.status)).length;
+  const openLeads = DB.leads.filter(l=>!['Converted','Lost'].includes(l.status)).length + (Sync.signedIn() ? edToCall().length : 0);
 
   const empty = !DB.jobs.length && !DB.leads.length;
   const stageOrder = ['Survey','Design','Quoted','Contract agreed','Deposit paid','In production','Installed'];
@@ -472,11 +474,24 @@ function openWhatsApp(phone,text){
 
 /* ════════ LEADS ════════ */
 function screenLeads(){
+  const tab = filters.leadsTab === 'mine' ? 'mine' : 'edward';
+  const nEd = Sync.signedIn() ? edToCall().length : 0;
+  const nMine = DB.leads.filter(l=>!['Converted','Lost'].includes(l.status)).length;
+  const tabs = `<div class="chips" style="padding-bottom:4px">
+    <span class="chip ${tab==='edward'?'on':''}" onclick="filters.leadsTab='edward';render()">From Edward${nEd?' · '+nEd+' to call':''}</span>
+    <span class="chip ${tab==='mine'?'on':''}" onclick="filters.leadsTab='mine';render()">Added by me${nMine?' · '+nMine:''}</span></div>`;
+  if (tab === 'edward') return `
+  <div class="title"><h2>Leads</h2><div class="sub">Every lead Edward alerts you about in Telegram, with what happened on the call</div></div>
+  ${tabs}${edListHTML()}`;
+  return screenMyLeads(tabs);
+}
+function screenMyLeads(tabs){
   const f = filters.leads;
   const list = DB.leads.filter(l=> f==='All' ? true : f==='Open' ? !['Converted','Lost'].includes(l.status) : l.status===f)
     .sort((a,b)=>(a.nextDate||'9').localeCompare(b.nextDate||'9'));
   return `
   <div class="title"><h2>Leads</h2><div class="sub">New enquiries before they become a job · ${DB.leads.filter(l=>!['Converted','Lost'].includes(l.status)).length} open</div></div>
+  ${tabs}
   <div class="chips">${['Open',...LEAD_STATUSES,'All'].map(c=>`<span class="chip ${c===f?'on':''}" onclick="filters.leads='${c}';render()">${c}</span>`).join('')}</div>
   <div class="list">
     ${list.length ? list.map(l=>{
@@ -696,7 +711,7 @@ function screenReminders(){
 /* ════════ AI AGENTS ════════ */
 const AGENTS = [
   {n:1,icon:'phone',name:'Lead & Follow-up Agent',role:'Answers and qualifies new enquiries',status:'Live on WhatsApp',cls:'b-green',
-   desc:'Edward already answers new enquiries on the Zafriq WhatsApp number. Next step: send the leads he qualifies straight into this app\'s Leads screen.'},
+   desc:'Edward already answers new enquiries on the Zafriq WhatsApp number. Every lead he alerts you about in Telegram now also appears in Leads → From Edward, where you can mark it booked, no answer, denied or call back.'},
   {n:2,icon:'design',name:'Design Agent',role:'Layout → 3D cabinet design in your style',status:'Coming soon',cls:'',
    desc:'You give it a room layout and the client\'s wishes. It drafts the cabinet layout and 3D views in your design language for your approval.'},
   {n:3,icon:'boq',name:'BOQ Agent + Board Optimizer',role:'Approved design → BOQ + cutting list',status:'Coming soon',cls:'',
@@ -926,18 +941,18 @@ async function signIn(){
       DB.updatedAt = DB.updatedAt || new Date().toISOString(); writeLocal(); await Sync.push(DB, DB.updatedAt);
     }
     META.dirty = false; META.lastRemote = Date.parse(DB.updatedAt)||0; META.lastSync = Date.now(); saveMeta(); syncError='';
-    toast('Signed in. This device now syncs.'); go('home');
+    toast('Signed in. This device now syncs.'); go('home'); edRefresh(false);
   }catch(err){
     Sync.signOut();
     toast(/invalid login/i.test(err.message) ? 'The email or password is wrong' : (err.message || 'Could not sign in'));
     btn.disabled = false; btn.textContent = 'Sign in and sync';
   }
 }
-function signOut(){ if(!confirm('Stop syncing on this device? Your data stays here and online.')) return; Sync.signOut(); syncError=''; render(); toast('Signed out'); }
-document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible'){ syncNow(false); render(); } });
+function signOut(){ if(!confirm('Stop syncing on this device? Your data stays here and online.')) return; Sync.signOut(); Edward.clear(); syncError=''; render(); toast('Signed out'); }
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible'){ syncNow(false); render(); edRefresh(false); } });
 window.addEventListener('online', ()=>syncNow(false));
 window.addEventListener('offline', updatePill);
-setInterval(()=>{ if(document.visibilityState==='visible') syncNow(false); }, 60000);
+setInterval(()=>{ if(document.visibilityState==='visible'){ syncNow(false); edRefresh(false); } }, 60000);
 
 /* ════════ CALENDAR ════════
    Two free ways to get a reminder onto a calendar that rings:
@@ -1036,12 +1051,14 @@ function upcomingCalItems(){
     if (j.balanceDue && balanceOf(j)>0) items.push(calForBalance(j));
   });
   DB.leads.forEach(l=>{ if(!['Converted','Lost'].includes(l.status) && l.nextDate) items.push(calForLead(l)); });
-  return items.map(i=> i.date < t ? Object.assign(i,{date:t, title:i.title+' (overdue)'}) : i);
+  const out = items.map(i=> i.date < t ? Object.assign(i,{date:t, title:i.title+' (overdue)'}) : i);
+  if (typeof edCalItems === 'function') out.push(...edCalItems());
+  return out;
 }
 function downloadAllIcs(){
   const items = upcomingCalItems(); if(!items.length){ toast('No dated follow-ups'); return; }
   const time = DB.settings.calTime || '09:00', alert = DB.settings.calAlert ?? 30;
-  const events = items.map(i=>{ const [y,m,d]=i.date.split('-').map(Number), [hh,mm]=time.split(':').map(Number); return icsEvent(i, new Date(y,m-1,d,hh,mm), alert); });
+  const events = items.map(i=>{ const [y,m,d]=i.date.split('-').map(Number), [hh,mm]=(i.time||time).split(':').map(Number); return icsEvent(i, new Date(y,m-1,d,hh,mm), alert); });
   saveIcs(icsCalendar(events), `zafriq-reminders-${isoToday()}.ics`);
   toast(`${items.length} reminders saved to one calendar file`);
 }
@@ -1077,6 +1094,7 @@ document.head.appendChild(ps);
 if (!localStorage.getItem(STORE_KEY) && (DB.jobs.length || DB.leads.length || DB.staff.length)){ writeLocal(); }
 renderNav(); go('home');
 syncNow(false);
+edRefresh(false);
 
 /* Service worker: lets the app open with no signal and picks up new versions on the next open. */
 if ('serviceWorker' in navigator){
