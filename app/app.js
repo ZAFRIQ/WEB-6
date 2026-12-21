@@ -12,7 +12,7 @@
 const STORE_KEY = 'zafriq_data_v2';
 const OLD_STORE_KEY = 'zafriq_data_v1';
 const META_KEY = 'zafriq_meta_v2';
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.1.1';
 const CUR = 'K';
 
 const STAGES = ['Survey','Design','Quoted','Contract agreed','Deposit paid','In production','Installed','Balance paid','Lost'];
@@ -486,7 +486,7 @@ function screenLeads(){
 function openLead(id){
   const l = byId(DB.leads,id); if(!l) return;
   openSheet(`
-    <h3>${esc(l.name)}</h3><div class="ssub">${esc(l.interest||'')}${l.source?' · from '+esc(l.source):''}</div>
+    <h3>${esc(l.name)}</h3><div class="ssub">${esc([l.interest, l.source?'from '+l.source:''].filter(Boolean).join(' · '))}</div>
     <div class="field"><label>Status</label><select onchange="setLeadStatus('${id}',this.value)">${LEAD_STATUSES.map(s=>`<option ${s===l.status?'selected':''}>${s}</option>`).join('')}</select></div>
     <div class="drow"><span class="k">Phone</span><span class="v">${esc(l.phone||'—')}</span></div>
     <div class="drow"><span class="k">Estimated value</span><span class="v gold">${num(l.value)?money(l.value):'—'}</span></div>
