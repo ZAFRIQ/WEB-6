@@ -12,7 +12,7 @@
 const STORE_KEY = 'zafriq_data_v2';
 const OLD_STORE_KEY = 'zafriq_data_v1';
 const META_KEY = 'zafriq_meta_v2';
-const APP_VERSION = '2.1.1';
+const APP_VERSION = '2.1.2';
 const CUR = 'K';
 
 const STAGES = ['Survey','Design','Quoted','Contract agreed','Deposit paid','In production','Installed','Balance paid','Lost'];
@@ -241,7 +241,12 @@ function render(){
   const s = document.getElementById('screen');
   const fn = {home:screenHome,jobs:screenJobs,leads:screenLeads,money:screenMoney,team:screenTeam,reminders:screenReminders,agents:screenAgents,settings:screenSettings,more:screenMore}[current] || screenHome;
   REM = buildReminders();
+  // Keep what was typed in the sync boxes when the screen redraws
+  // (for example on coming back from another tab to copy the key).
+  const kept = {};
+  ['sy_url','sy_key','sy_email','sy_pass'].forEach(id=>{ const el=document.getElementById(id); if(el && el.value) kept[id]=el.value; });
   s.innerHTML = fn();
+  Object.keys(kept).forEach(id=>{ const el=document.getElementById(id); if(el && !el.value) el.value=kept[id]; });
   document.getElementById('bellDot').style.display = REM.some(r=>r.type!=='info') ? 'block':'none';
   const dt = document.getElementById('desktopTitle');
   dt.textContent = window.innerWidth>=900 ? (TITLES[current]||'') : '';
