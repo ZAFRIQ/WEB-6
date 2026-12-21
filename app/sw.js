@@ -2,7 +2,7 @@
    Network first, so a new version reaches installed phones and laptops on the
    next open; the cache is only used when there is no connection.
    Bump VERSION whenever the app files change. */
-const VERSION = 'zafriq-app-2.2.0';
+const VERSION = 'zafriq-app-2.2.1';
 const ASSETS = ['./', './index.html', './app.js', './sync.js', './edward.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 

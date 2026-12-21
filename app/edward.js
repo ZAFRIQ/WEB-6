@@ -35,6 +35,7 @@ const Edward = (() => {
       try{
         const q = '/rest/v1/lead_status?select=' + COLS +
           '&or=(category.in.(PRIORITY,QUALIFIED,CALL),handled_status.not.is.null)' +
+          '&archived_at=is.null' +
           '&order=last_msg_at.desc.nullslast&limit=500';
         const rows = await Sync.api(q);
         st = { leads: Array.isArray(rows) ? rows : [], fetchedAt: Date.now(), error: '' };

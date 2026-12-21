@@ -12,7 +12,8 @@
 alter table public.lead_status
   add column if not exists appointment_at timestamptz,
   add column if not exists app_note       text,
-  add column if not exists app_updated_at timestamptz;
+  add column if not exists app_updated_at timestamptz,
+  add column if not exists archived_at    timestamptz;   -- archived leads stay saved but leave the Leads page
 
 -- 2. Who may open Edward's leads in the app.
 create table if not exists public.app_owners (
