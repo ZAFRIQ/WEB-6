@@ -12,7 +12,7 @@
 const STORE_KEY = 'zafriq_data_v2';
 const OLD_STORE_KEY = 'zafriq_data_v1';
 const META_KEY = 'zafriq_meta_v2';
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '2.2.2';
 const CUR = 'K';
 
 const STAGES = ['Survey','Design','Quoted','Contract agreed','Deposit paid','In production','Installed','Balance paid','Lost'];
@@ -1099,6 +1099,10 @@ edRefresh(false);
 /* Service worker: lets the app open with no signal and picks up new versions on the next open. */
 if ('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(reg=>{ reg.update(); }).catch(()=>{});
+  // A home-screen app on iPhone is often resumed, not reopened, so look for a new version each time it comes back.
+  const checkForUpdate = ()=>{ navigator.serviceWorker.getRegistration().then(r=>{ if(r) r.update(); }).catch(()=>{}); };
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') checkForUpdate(); });
+  setInterval(()=>{ if(document.visibilityState==='visible') checkForUpdate(); }, 15*60000);
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', ()=>{
     if (reloaded || !META.seenSW){ META.seenSW = true; saveMeta(); return; }
