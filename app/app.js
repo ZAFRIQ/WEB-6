@@ -703,9 +703,9 @@ function calcSlip(basic){
 function screenReminders(){
   const n = upcomingCalItems().length;
   return `<div class="title"><h2>Reminders</h2><div class="sub">${REM.length} item(s), worked out from your jobs, leads, invoices and payroll</div></div>
-    <div class="note">${svg('calendar')}<div><b>Make them ring:</b> tap the calendar button on any reminder to add it to Google Calendar, which alerts your phone even when this app is closed.${n?` <button class="act" style="background:none;border:none;color:var(--gold);cursor:pointer;padding:0;font-size:13px" onclick="downloadAllIcs()">Put all ${n} upcoming dates in one calendar file</button>`:''}</div></div>
+    <div class="note">${svg('calendar')}<div><b>Your phone rings by itself:</b> booked site visits, call-backs, job follow-ups, balances due, your own leads and payroll day go onto your Google Calendar automatically, with an alert, a minute or so after you save them here or in Telegram.${n?` <button class="act" style="background:none;border:none;color:var(--gold);cursor:pointer;padding:0;font-size:13px" onclick="downloadAllIcs()">Or put all ${n} upcoming dates in one calendar file</button>`:''}</div></div>
     <div class="list" style="margin-top:8px">${REM.length ? remList(REM) : emptyState('All clear','Nothing needs you right now')}</div>
-    <div class="footer">This app shows reminders while it's open. Your calendar does the ringing.</div>`;
+    <div class="footer">This app shows reminders while it's open. Google Calendar does the ringing.</div>`;
 }
 
 /* ════════ AI AGENTS ════════ */
