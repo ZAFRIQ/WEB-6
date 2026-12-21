@@ -1,0 +1,21 @@
+# The Zafriq app's own site: alzafriq.netlify.app
+# (Netlify site "alzafriq", base directory "app" of this repo).
+# The website at zafriq.netlify.app uses the netlify.toml at the repo root.
+
+[build]
+  publish = "."
+  command = ""
+
+# Never cache the page or the service worker, so installed phones and
+# laptops pick up each new version, and keep the app out of Google.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Service-Worker-Allowed = "/"

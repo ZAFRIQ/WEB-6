@@ -4,7 +4,9 @@ This folder is the Zafriq business app (jobs, leads, money, team, reminders,
 AI agents). It is **not part of the public website**: the weekly website
 refresh must not edit anything inside `app/`.
 
-- Live address once published: https://zafriq.netlify.app/app/
+- Live address: https://alzafriq.netlify.app/ (its own free Netlify site,
+  "alzafriq", built from this folder; settings in `app/netlify.toml`).
+  The old address zafriq.netlify.app/app/ forwards here.
 - Works on iPhone (Safari → Share → Add to Home Screen), Windows (Chrome or
   Edge → install icon in the address bar) and Android (Chrome → Install app).
 - Opens with no signal. Changes made offline are sent when the signal returns.

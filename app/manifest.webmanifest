@@ -2,7 +2,7 @@
   "name": "Zafriq Interior Cabinets",
   "short_name": "Zafriq",
   "description": "Business app for Zafriq Interior Cabinets: jobs, leads, money, team and reminders.",
-  "id": "/app/",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
