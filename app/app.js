@@ -12,7 +12,7 @@
 const STORE_KEY = 'zafriq_data_v2';
 const OLD_STORE_KEY = 'zafriq_data_v1';
 const META_KEY = 'zafriq_meta_v2';
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.1.0';
 const CUR = 'K';
 
 const STAGES = ['Survey','Design','Quoted','Contract agreed','Deposit paid','In production','Installed','Balance paid','Lost'];
@@ -138,13 +138,15 @@ function buildReminders(){
     const bal = balanceOf(j);
     if (bal>0 && j.balanceDue){
       const d = daysUntil(j.balanceDue);
-      if (d<0) R.push({type:'urgent',icon:'cash',title:`Balance overdue: ${j.client}`,sub:`${money(bal)} was due ${fmtDate(j.balanceDue)}`,time:`${Math.abs(d)} day(s) overdue`,sort:d,open:()=>openJob(j.id)});
-      else if (d<=5) R.push({type:'soon',icon:'cash',title:`Balance due: ${j.client}`,sub:money(bal),time:d===0?'Due today':`Due in ${d} day(s)`,sort:d,open:()=>openJob(j.id)});
+      const cal = calForBalance(j);
+      if (d<0) R.push({type:'urgent',icon:'cash',title:`Balance overdue: ${j.client}`,sub:`${money(bal)} was due ${fmtDate(j.balanceDue)}`,time:`${Math.abs(d)} day(s) overdue`,sort:d,open:()=>openJob(j.id),cal});
+      else if (d<=5) R.push({type:'soon',icon:'cash',title:`Balance due: ${j.client}`,sub:money(bal),time:d===0?'Due today':`Due in ${d} day(s)`,sort:d,open:()=>openJob(j.id),cal});
     }
     const d = daysUntil(j.nextDate);
     if (d!==null){
-      if (d<0) R.push({type:'urgent',icon:'phone',title:`Follow up: ${j.client}`,sub:j.nextAction||'Next step',time:`Was due ${fmtDate(j.nextDate)}`,sort:d,open:()=>openJob(j.id)});
-      else if (d<=2) R.push({type:'soon',icon:'phone',title:`Follow up: ${j.client}`,sub:j.nextAction||'Next step',time:d===0?'Due today':`Due in ${d} day(s)`,sort:d,open:()=>openJob(j.id)});
+      const cal = calForJob(j);
+      if (d<0) R.push({type:'urgent',icon:'phone',title:`Follow up: ${j.client}`,sub:j.nextAction||'Next step',time:`Was due ${fmtDate(j.nextDate)}`,sort:d,open:()=>openJob(j.id),cal});
+      else if (d<=2) R.push({type:'soon',icon:'phone',title:`Follow up: ${j.client}`,sub:j.nextAction||'Next step',time:d===0?'Due today':`Due in ${d} day(s)`,sort:d,open:()=>openJob(j.id),cal});
     } else if (j.stage==='Quoted' && j.lastNewsDate){
       const quiet = -daysUntil(j.lastNewsDate);
       if (quiet>=14) R.push({type:'soon',icon:'file',title:`No answer on quote: ${j.client}`,sub:`Last news ${fmtDate(j.lastNewsDate)}`,time:`${quiet} days quiet`,sort:10,open:()=>openJob(j.id)});
@@ -154,8 +156,9 @@ function buildReminders(){
     if (['Converted','Lost'].includes(l.status)) return;
     const d = daysUntil(l.nextDate);
     if (d===null) return;
-    if (d<0) R.push({type:'urgent',icon:'leads',title:`Lead: ${l.name}`,sub:l.next||'Follow up',time:`Was due ${fmtDate(l.nextDate)}`,sort:d,open:()=>openLead(l.id)});
-    else if (d<=2) R.push({type:'soon',icon:'leads',title:`Lead: ${l.name}`,sub:l.next||'Follow up',time:d===0?'Due today':`Due in ${d} day(s)`,sort:d,open:()=>openLead(l.id)});
+    const cal = calForLead(l);
+    if (d<0) R.push({type:'urgent',icon:'leads',title:`Lead: ${l.name}`,sub:l.next||'Follow up',time:`Was due ${fmtDate(l.nextDate)}`,sort:d,open:()=>openLead(l.id),cal});
+    else if (d<=2) R.push({type:'soon',icon:'leads',title:`Lead: ${l.name}`,sub:l.next||'Follow up',time:d===0?'Due today':`Due in ${d} day(s)`,sort:d,open:()=>openLead(l.id),cal});
   });
   DB.invoices.forEach(i=>{
     if (i.status==='Paid') return;
@@ -169,7 +172,8 @@ function buildReminders(){
     const d = Math.round((next - t)/86400000);
     if (d<=5){
       const total = DB.staff.reduce((s,x)=>s+num(x.basic),0);
-      R.push({type:'info',icon:'users',title:'Payroll coming up',sub:`${DB.staff.length} staff · ${money(total)} basic`,time:d===0?'Pay today':`In ${d} day(s), on the ${pd}th`,sort:d,open:()=>go('team')});
+      R.push({type:'info',icon:'users',title:'Payroll coming up',sub:`${DB.staff.length} staff · ${money(total)} basic`,time:d===0?'Pay today':`In ${d} day(s), on the ${pd}th`,sort:d,open:()=>go('team'),
+        cal:{key:'payroll-'+toISO(next), date:toISO(next), title:'Zafriq: payroll day', details:`${DB.staff.length} staff · ${money(total)} basic salaries`}});
     }
   }
   R.sort((a,b)=>a.sort-b.sort);
@@ -199,6 +203,7 @@ const ICON = {
   sync:'<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.5 9a9 9 0 0114.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0020.5 15"/>',
   install:'<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
   wa:'<path d="M21 11.5a8.4 8.4 0 01-12.5 7.4L3 21l2.1-5.3A8.4 8.4 0 1121 11.5z"/>',
+  calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M12 14v4M10 16h4"/>',
   trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>',
 };
 function svg(name,sw){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw||1.8}" stroke-linecap="round" stroke-linejoin="round">${ICON[name]||''}</svg>`; }
@@ -246,7 +251,8 @@ function remList(list){
   return list.map((r,i)=>`
     <div class="rem ${r.type}" onclick="REM[${REM.indexOf(r)}].open()">
       <div class="ico">${svg(r.icon)}</div>
-      <div><div class="rt">${esc(r.title)}</div><div class="rs">${esc(r.sub)}</div><div class="rtime">${esc(r.time)}</div></div>
+      <div style="flex:1"><div class="rt">${esc(r.title)}</div><div class="rs">${esc(r.sub)}</div><div class="rtime">${esc(r.time)}</div></div>
+      ${r.cal?`<button class="calbtn" title="Add to calendar" onclick="event.stopPropagation();openCalendar(REM[${REM.indexOf(r)}].cal)">${svg('calendar')}</button>`:''}
     </div>`).join('');
 }
 function emptyState(t,s){ return `<div class="empty">${svg('check',1.5)}<p><b>${esc(t)}</b><br>${esc(s)}</p></div>`; }
@@ -364,6 +370,8 @@ function openJob(id){
     ${j.notes?`<div class="block"><b>Notes</b>${esc(j.notes)}</div>`:''}
     ${pays.length?`<div class="block"><b>Payments</b>${pays.map(p=>`${fmtDate(p.date)} · ${money(p.amount)}${p.note?' · '+esc(p.note):''}`).join('\n')}</div>`:''}
     <button class="btn" onclick="openPaymentForm('${id}')">Record a payment</button>
+    <button class="btn ghost" onclick="openCalendar(calForJob(byId(DB.jobs,'${id}')))">${'Add next step to my calendar'}</button>
+    ${bal>0&&j.balanceDue?`<button class="btn ghost" onclick="openCalendar(calForBalance(byId(DB.jobs,'${id}')))">Add balance due date to my calendar</button>`:''}
     ${j.phone?`<button class="btn ghost" onclick="openWhatsApp('${esc(j.phone)}', followUpText('${id}'))">${'Message on WhatsApp'}</button>`:''}
     <button class="btn ghost" onclick="openJobForm('${id}')">Edit job</button>
     <button class="btn danger" onclick="deleteJob('${id}')">Delete job</button>
@@ -485,6 +493,7 @@ function openLead(id){
     <div class="drow"><span class="k">Next step</span><span class="v">${esc(l.next||'—')}${l.nextDate?'\n'+fmtDate(l.nextDate):''}</span></div>
     ${l.notes?`<div class="block"><b>Notes</b>${esc(l.notes)}</div>`:''}
     ${l.status!=='Converted'?`<button class="btn" onclick="convertLead('${id}')">Turn into a job</button>`:''}
+    <button class="btn ghost" onclick="openCalendar(calForLead(byId(DB.leads,'${id}')))">Add next step to my calendar</button>
     ${l.phone?`<button class="btn ghost" onclick="openWhatsApp('${esc(l.phone)}','Hello ${esc(l.name).replace(/'/g,'')}, thank you for contacting Zafriq Interior Cabinets.')">Message on WhatsApp</button>`:''}
     <button class="btn ghost" onclick="openLeadForm('${id}')">Edit lead</button>
     <button class="btn danger" onclick="deleteLead('${id}')">Delete lead</button>`);
@@ -672,9 +681,11 @@ function calcSlip(basic){
 
 /* ════════ REMINDERS ════════ */
 function screenReminders(){
+  const n = upcomingCalItems().length;
   return `<div class="title"><h2>Reminders</h2><div class="sub">${REM.length} item(s), worked out from your jobs, leads, invoices and payroll</div></div>
+    <div class="note">${svg('calendar')}<div><b>Make them ring:</b> tap the calendar button on any reminder to add it to Google Calendar, which alerts your phone even when this app is closed.${n?` <button class="act" style="background:none;border:none;color:var(--gold);cursor:pointer;padding:0;font-size:13px" onclick="downloadAllIcs()">Put all ${n} upcoming dates in one calendar file</button>`:''}</div></div>
     <div class="list" style="margin-top:8px">${REM.length ? remList(REM) : emptyState('All clear','Nothing needs you right now')}</div>
-    <div class="footer">Reminders show when you open the app. Phone alerts while the app is closed come in a later update.</div>`;
+    <div class="footer">This app shows reminders while it's open. Your calendar does the ringing.</div>`;
 }
 
 /* ════════ AI AGENTS ════════ */
@@ -748,6 +759,15 @@ function screenSettings(){
     <b>Android:</b> in Chrome, open the menu and tap Install app.
     ${deferredInstall?`<button class="btn" onclick="doInstall()">Install on this device</button>`:''}
     ${isStandalone()?'<br><span class="gold">This copy is installed.</span>':''}
+  </div>
+
+  <div class="sec"><h3>Calendar reminders</h3></div>
+  <div class="panel">
+    <div class="row2">
+      <div class="field"><label>Usual reminder time</label><input type="time" value="${esc(DB.settings.calTime||'09:00')}" onchange="DB.settings.calTime=this.value||'09:00';save();toast('Saved')"></div>
+      <div class="field"><label>Alert in calendar files</label><select onchange="DB.settings.calAlert=+this.value;save();toast('Saved')">${ALERTS.map(a=>`<option value="${a[0]}" ${a[0]==(DB.settings.calAlert??30)?'selected':''}>${a[1]}</option>`).join('')}</select></div>
+    </div>
+    Google Calendar rings with the alert time set in Google Calendar itself: on the laptop open Google Calendar → Settings → your calendar → <b>Event notifications</b>, and on the iPhone allow notifications with sound for the Google Calendar app.
   </div>
 
   <div class="sec"><h3>Payroll and name</h3></div>
@@ -913,6 +933,113 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState=
 window.addEventListener('online', ()=>syncNow(false));
 window.addEventListener('offline', updatePill);
 setInterval(()=>{ if(document.visibilityState==='visible') syncNow(false); }, 60000);
+
+/* ════════ CALENDAR ════════
+   Two free ways to get a reminder onto a calendar that rings:
+   - Google Calendar: opens Google's own "new event" page already filled in;
+     tap Save. It alerts with your Google Calendar notification settings.
+   - Calendar file (.ics): opens in Apple Calendar or Outlook, or imports into
+     Google Calendar on a laptop. It carries its own alert. */
+const ALERTS = [[0,'At the time'],[10,'10 minutes before'],[30,'30 minutes before'],[60,'1 hour before'],[1440,'1 day before']];
+function calForJob(j){
+  if(!j) return null;
+  return { key:'job-'+j.id+'-next', date:j.nextDate||isoToday(), title:`Zafriq: ${j.nextAction||'Follow up'} · ${j.client}`,
+    details:[j.rooms, j.stage, j.phone?'Phone '+j.phone:'', j.toConfirm?'To confirm: '+j.toConfirm:''].filter(Boolean).join('\n') };
+}
+function calForBalance(j){
+  if(!j) return null;
+  return { key:'job-'+j.id+'-balance', date:j.balanceDue||isoToday(), title:`Zafriq: collect ${money(balanceOf(j))} balance · ${j.client}`,
+    details:[j.rooms, j.phone?'Phone '+j.phone:''].filter(Boolean).join('\n') };
+}
+function calForLead(l){
+  if(!l) return null;
+  return { key:'lead-'+l.id+'-next', date:l.nextDate||isoToday(), title:`Zafriq lead: ${l.next||'Follow up'} · ${l.name}`,
+    details:[l.interest, l.source?'From '+l.source:'', l.phone?'Phone '+l.phone:''].filter(Boolean).join('\n') };
+}
+let CAL = null;
+function openCalendar(item){
+  if(!item) return;
+  CAL = item;
+  const date = item.date && item.date >= isoToday() ? item.date : isoToday();
+  const late = item.date && item.date < isoToday();
+  openSheet(`
+    <h3>Add to my calendar</h3><div class="ssub">${esc(item.title)}</div>
+    ${late?`<div class="block"><b>Note</b>This was due ${fmtDate(item.date)}, so it's set for today. Change the date if you like.</div>`:''}
+    <div class="row2">
+      <div class="field"><label>Date</label><input id="c_date" type="date" value="${date}"></div>
+      <div class="field"><label>Time</label><input id="c_time" type="time" value="${esc(item.time||DB.settings.calTime||'09:00')}"></div>
+    </div>
+    <div class="field"><label>What to call it</label><input id="c_title" value="${esc(item.title)}"></div>
+    <button class="btn" onclick="toGoogleCalendar()">Add to Google Calendar</button>
+    <div class="ssub" style="margin:8px 2px 0">Google Calendar opens with the event filled in. Tap <b>Save</b>. It rings with your usual Google Calendar alert.</div>
+    <div class="field" style="margin-top:14px"><label>Or a calendar file, with its own alert</label><select id="c_alert">${ALERTS.map(a=>`<option value="${a[0]}" ${a[0]==(DB.settings.calAlert??30)?'selected':''}>${a[1]}</option>`).join('')}</select></div>
+    <button class="btn ghost" onclick="toIcsFile()">Download calendar file</button>
+    <div class="ssub" style="margin:8px 2px 0">For the laptop, Apple Calendar or Outlook.</div>
+    <button class="btn ghost" onclick="closeSheet()">Close</button>`);
+}
+function calStart(){
+  const date = val('c_date') || isoToday(), time = val('c_time') || '09:00';
+  const [y,m,d] = date.split('-').map(Number), [hh,mm] = time.split(':').map(Number);
+  return new Date(y, m-1, d, hh, mm, 0);
+}
+function pad(n){ return String(n).padStart(2,'0'); }
+function localStamp(dt){ return dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'T'+pad(dt.getHours())+pad(dt.getMinutes())+'00'; }
+function utcStamp(dt){ return dt.getUTCFullYear()+pad(dt.getUTCMonth()+1)+pad(dt.getUTCDate())+'T'+pad(dt.getUTCHours())+pad(dt.getUTCMinutes())+pad(dt.getUTCSeconds())+'Z'; }
+function googleCalUrl(title, details, start){
+  const end = new Date(start.getTime()+30*60000);
+  let tz = 'Africa/Lusaka'; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; }catch(e){}
+  const q = new URLSearchParams({ action:'TEMPLATE', text:title, dates:localStamp(start)+'/'+localStamp(end), details:details||'', ctz:tz });
+  return 'https://calendar.google.com/calendar/render?' + q.toString();
+}
+function toGoogleCalendar(){
+  if(!CAL) return;
+  const url = googleCalUrl(val('c_title')||CAL.title, (CAL.details?CAL.details+'\n\n':'')+'From the Zafriq app', calStart());
+  window.open(url, '_blank');
+  toast('Opening Google Calendar. Tap Save there.');
+}
+function icsText(s){ return String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'); }
+function icsFold(line){ const out=[]; let l=line; while(l.length>73){ out.push(l.slice(0,73)); l=' '+l.slice(73); } out.push(l); return out.join('\r\n'); }
+function icsEvent(item, start, alertMin){
+  const end = new Date(start.getTime()+30*60000);
+  const lines = ['BEGIN:VEVENT', 'UID:'+item.key+'@zafriq-app', 'DTSTAMP:'+utcStamp(new Date()),
+    'DTSTART:'+utcStamp(start), 'DTEND:'+utcStamp(end), 'SUMMARY:'+icsText(item.title),
+    'DESCRIPTION:'+icsText((item.details?item.details+'\n\n':'')+'From the Zafriq app'),
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsText(item.title),'TRIGGER:-PT'+(alertMin||0)+'M','END:VALARM'];
+  if (alertMin) lines.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsText(item.title),'TRIGGER:PT0M','END:VALARM');
+  lines.push('END:VEVENT');
+  return lines.map(icsFold).join('\r\n');
+}
+function icsCalendar(events){ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Zafriq Interior Cabinets//Business app//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH', ...events, 'END:VCALENDAR'].join('\r\n')+'\r\n'; }
+function saveIcs(text, name){
+  const blob = new Blob([text], {type:'text/calendar;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+function toIcsFile(){
+  if(!CAL) return;
+  const item = Object.assign({}, CAL, {title: val('c_title')||CAL.title});
+  saveIcs(icsCalendar([icsEvent(item, calStart(), +val('c_alert'))]), 'zafriq-reminder.ics');
+  toast('Calendar file saved. Open it to add the reminder.');
+}
+/* Every dated follow-up from today on (overdue ones are put on today). */
+function upcomingCalItems(){
+  const items = [];
+  const t = isoToday();
+  DB.jobs.forEach(j=>{
+    if (CLOSED_STAGES.includes(j.stage)) return;
+    if (j.nextDate) items.push(calForJob(j));
+    if (j.balanceDue && balanceOf(j)>0) items.push(calForBalance(j));
+  });
+  DB.leads.forEach(l=>{ if(!['Converted','Lost'].includes(l.status) && l.nextDate) items.push(calForLead(l)); });
+  return items.map(i=> i.date < t ? Object.assign(i,{date:t, title:i.title+' (overdue)'}) : i);
+}
+function downloadAllIcs(){
+  const items = upcomingCalItems(); if(!items.length){ toast('No dated follow-ups'); return; }
+  const time = DB.settings.calTime || '09:00', alert = DB.settings.calAlert ?? 30;
+  const events = items.map(i=>{ const [y,m,d]=i.date.split('-').map(Number), [hh,mm]=time.split(':').map(Number); return icsEvent(i, new Date(y,m-1,d,hh,mm), alert); });
+  saveIcs(icsCalendar(events), `zafriq-reminders-${isoToday()}.ics`);
+  toast(`${items.length} reminders saved to one calendar file`);
+}
 
 /* ════════ SHEET + TOAST ════════ */
 function openSheet(html){
