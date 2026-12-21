@@ -12,7 +12,7 @@
 const STORE_KEY = 'zafriq_data_v2';
 const OLD_STORE_KEY = 'zafriq_data_v1';
 const META_KEY = 'zafriq_meta_v2';
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.0.1';
 const CUR = 'K';
 
 const STAGES = ['Survey','Design','Quoted','Contract agreed','Deposit paid','In production','Installed','Balance paid','Lost'];
@@ -293,7 +293,7 @@ function screenHome(){
   ${counts.length ? `
   <div class="sec"><h3>Where the jobs stand</h3></div>
   <div class="pipe">
-    <div class="v">${active.length} jobs</div><div class="l">from survey to installation</div>
+    <div class="v">${active.length} job${active.length===1?'':'s'}</div><div class="l">from survey to installation</div>
     <div class="bar">${counts.map(([s,n])=>`<div style="width:${n/total*100}%;background:${colors[s]}"></div>`).join('')}</div>
     <div class="legend">${counts.map(([s,n])=>`<span><i style="background:${colors[s]}"></i>${esc(s)} · ${n}</span>`).join('')}</div>
   </div>`:''}
@@ -309,7 +309,7 @@ function installHint(){
   let msg;
   if (deferredInstall) msg = `<b>Install the app:</b> put Zafriq on this device like a normal app. <button class="sec act" style="padding:0" onclick="doInstall()">Install now</button>`;
   else if (isIOS()) msg = `<b>Install on iPhone:</b> in Safari, tap the Share button, then <b>Add to Home Screen</b>.`;
-  else msg = `<b>Install on this computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar.`;
+  else msg = `<b>Install the app:</b> on a laptop, click the install icon at the right of the Chrome or Edge address bar. On an Android phone, open Chrome's menu and tap Install app.`;
   return `<div class="note">${svg('install')}<div>${msg}</div><button class="x" onclick="META.hideInstall=true;saveMeta();render()">&times;</button></div>`;
 }
 async function doInstall(){ if(!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; render(); }
