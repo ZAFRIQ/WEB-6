@@ -17,8 +17,11 @@ const EXP_CATS = [
   ['Worktops, glass & aluminium', 'job'], ['Casual labour & fitters', 'job'], ['Transport & fuel', 'job'],
   ['Salaries', 'run'], ['Rent', 'run'], ['Power & water', 'run'], ['Airtime & data', 'run'], ['Tools & equipment', 'run'],
   ['Marketing & ads', 'run'], ['Bank & mobile money charges', 'run'], ['Licences, levies & other taxes', 'run'], ['Other running cost', 'run'],
-  ["Owner's pay (drawings)", 'owner'], ['Loan or debt repayment', 'debt'], ['VAT paid to ZRA', 'vat']
+  ["Owner's pay (drawings)", 'owner'], ['Loan or debt repayment', 'debt'], ['VAT paid to ZRA', 'vat'],
+  ['Machines, vehicles & investments', 'big'], ['Truck servicing (AL Logistics)', 'truck']
 ];
+const NOT_JOB_TYPES = ['owner', 'vat', 'debt', 'big', 'truck'];
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const PLAN_CATS = ['Boards & materials', 'Hardware & fittings', 'Edging, glue & consumables', 'Worktops, glass & aluminium', 'Casual labour & fitters', 'Transport & fuel', 'Other'];
 const ACTIVE_JOB_STAGES = ['Contract agreed', 'Deposit paid', 'In production', 'Installed'];
 
@@ -73,10 +76,34 @@ function planGroup(e){ return PLAN_CATS.includes(e.category) ? e.category : 'Oth
 
 function staffMonthly(){ return DB.staff.reduce((s, x) => s + num(x.basic), 0); }
 function billsMonthly(){ return DB.bills.reduce((s, b) => s + num(b.amount), 0); }
-function fixedMonthly(){ return staffMonthly() + billsMonthly(); }
+function fixedMonthly(){ return staffMonthly() + billsMonthly() + debtMonthlyNow() + num(S().truckCap); }
 function debtPaid(d){ return DB.expenses.filter(e => e.debtId === d.id).reduce((s, e) => s + num(e.amount), 0); }
 function debtLeft(d){ return Math.max(0, r2(num(d.amount) - debtPaid(d))); }
 function openDebts(){ return DB.debts.filter(d => debtLeft(d) > 0); }
+/* What is still to pay on a debt, payment by payment. Money already paid covers the earliest
+   instalments first; an unpaid instalment whose date has passed is late. */
+function debtSchedule(d){
+  const left = debtLeft(d); if (!(left > 0)) return [];
+  const m = num(d.monthly);
+  if (!m || !d.start) return d.due ? [{ date: d.due, amount: left, late: d.due < isoToday() }] : [];
+  const [y, mo] = String(d.start).split('-').map(Number); const day = +d.day || 1;
+  const total = num(d.amount) || m * (+d.months || 1);
+  const n = +d.months || Math.ceil(total / m);
+  let paid = debtPaid(d); const out = [];
+  for (let i = 0; i < n; i++){
+    const last = new Date(y, mo - 1 + i + 1, 0).getDate();
+    const date = toISO(new Date(y, mo - 1 + i, Math.min(day, last)));
+    let amt = i === n - 1 ? Math.max(0, r2(total - m * (n - 1))) : m;
+    const cover = Math.min(paid, amt); paid = r2(paid - cover); amt = r2(amt - cover);
+    if (amt > 0.005) out.push({ date, amount: amt, late: date < isoToday() });
+  }
+  return out;
+}
+function debtNext(d){ return debtSchedule(d)[0] || null; }
+function debtMonthlyNow(){ return r2(openDebts().reduce((s, d) => s + (num(d.monthly) || 0), 0)); }
+function truckSpent(monthK){ return DB.expenses.filter(e => catType(e.category) === 'truck' && monthKey(e.date) === monthK).reduce((s, e) => s + num(e.amount), 0); }
+function bigMonths(){ return (S().bigMonths || [6, 12]).map(Number); }
+function inBigWindow(d){ const p = parseDate(d); return !!p && bigMonths().includes(p.getMonth() + 1); }
 
 /* Dates a monthly cost falls on between two days (inclusive). */
 function monthlyDates(day, from, to){
@@ -95,21 +122,53 @@ function fixedOutNext(days){
   const from = today(), to = addDays(from, days - 1), items = [];
   if (DB.staff.length) monthlyDates(S().payrollDay || 25, from, to).forEach(d => items.push({ date: toISO(d), what: 'Salaries', amount: staffMonthly() }));
   DB.bills.forEach(b => monthlyDates(b.day, from, to).forEach(d => items.push({ date: toISO(d), what: b.name, amount: num(b.amount) })));
-  openDebts().forEach(d => { if (d.due && d.due <= toISO(to)) items.push({ date: d.due < toISO(from) ? toISO(from) : d.due, what: 'Owed to ' + d.who, amount: debtLeft(d), late: d.due < toISO(from) }); });
+  openDebts().forEach(d => debtSchedule(d).forEach(x => { if (x.date <= toISO(to)) items.push({ date: x.late ? toISO(from) : x.date, what: (num(d.monthly) ? 'Repay ' : 'Owed to ') + d.who, amount: x.amount, late: x.late }); }));
+  truckReserve(from, to).forEach(x => items.push(x));
   return items;
+}
+/* The monthly truck servicing limit, kept back for each month (less what this month has used). */
+function truckReserve(from, to){
+  const cap = num(S().truckCap), out = []; if (!cap) return out;
+  let y = from.getFullYear(), m = from.getMonth();
+  for (let i = 0; i < 14; i++){
+    const first = new Date(y, m, 1); if (first > to) break;
+    const k = `${y}-${String(m + 1).padStart(2, '0')}`;
+    const left = Math.max(0, cap - truckSpent(k));
+    if (left > 0) out.push({ date: toISO(first < from ? from : first), what: 'Truck servicing limit', amount: r2(left) });
+    m++; if (m > 11){ m = 0; y++; }
+  }
+  return out;
 }
 
 /* The savings rule: a share of every client payment (before VAT) goes to Savings. */
+function saveRest(){ return S().saveMode === 'rest'; }
 function savingsTarget(){ return r2(booksPayments().reduce((s, p) => s + exVat(p.amount, true), 0) * num(S().savePct) / 100); }
 function savingsMoved(){ return r2(booksTransfers().reduce((s, t) => s + (t.to === 'Savings' ? num(t.amount) : 0) - (t.from === 'Savings' ? num(t.amount) : 0), 0)); }
-function savingsDue(){ return Math.max(0, r2(savingsTarget() - savingsMoved())); }
+/* Two savings rules: a % of every client payment, or everything left once VAT, money to finish
+   jobs, the next 30 days of salaries, bills, debts and truck servicing, and a working float are held back. */
+function savingsDue(){
+  if (saveRest()){
+    const cash = cashOnHand(), vat = Math.max(0, vatOwed()), jobs = jobMoneyNeeded();
+    const fixed = fixedOutNext(30).reduce((s, x) => s + x.amount, 0);
+    return Math.max(0, r2(cash - vat - jobs - fixed - num(S().floatAmount)));
+  }
+  return Math.max(0, r2(savingsTarget() - savingsMoved()));
+}
 function bufferGoal(){ return r2(fixedMonthly() * num(S().bufferMonths || 3)); }
+/* The savings goal in steps: a safety reserve of months of fixed costs, then a middle step, then the final goal. */
+function savingsSteps(){
+  const steps = [{ name: 'Safety reserve', amount: bufferGoal() }, { name: 'Next step', amount: num(S().goalStep) }, { name: 'Final goal', amount: num(S().goalAmount) }]
+    .filter(s => s.amount > 0).sort((a, b) => a.amount - b.amount);
+  return steps.length ? steps : [{ name: 'Safety reserve', amount: bufferGoal() }];
+}
+function savingsGoalFinal(){ const s = savingsSteps(); return s[s.length - 1].amount; }
 
 function safeToSpend(){
   const cash = cashOnHand(), vat = Math.max(0, vatOwed()), jobs = jobMoneyNeeded();
   const fixed = fixedOutNext(30).reduce((s, x) => s + x.amount, 0), sav = savingsDue();
   return { cash, vat, jobs, fixed: r2(fixed), sav, safe: r2(cash - vat - jobs - fixed - sav) };
 }
+function plannedBig(){ return (DB.plans || []).slice().sort((a, b) => String(a.month).localeCompare(String(b.month))); }
 
 /* Profit and loss for a date range (cash basis). */
 function profitLoss(from, to){
@@ -143,7 +202,7 @@ function monthRange(k){ const [y, m] = k.split('-').map(Number); return [toISO(n
 /* 8 weeks ahead: what should come in, what has to go out, and the lowest point. */
 function forecast(){
   const start = today(), weeks = [];
-  const free = r2(cashOnHand() - Math.max(0, vatOwed()) - jobMoneyNeeded() - savingsDue());
+  const free = r2(cashOnHand() - Math.max(0, vatOwed()) - jobMoneyNeeded() - (saveRest() ? 0 : savingsDue()));
   let run = free;
   for (let w = 0; w < 8; w++){
     const a = addDays(start, w * 7), b = addDays(start, w * 7 + 6), A = toISO(a), B = toISO(b);
@@ -156,10 +215,11 @@ function forecast(){
     });
     if (DB.staff.length) monthlyDates(S().payrollDay || 25, a, b).forEach(() => outs.push({ what: 'Salaries', amount: staffMonthly() }));
     DB.bills.forEach(x => monthlyDates(x.day, a, b).forEach(() => outs.push({ what: x.name, amount: num(x.amount) })));
-    openDebts().forEach(d => {
-      if (!d.due) return; const dd = d.due < toISO(start) ? toISO(start) : d.due;
-      if (dd >= A && dd <= B) outs.push({ what: 'Owed to ' + d.who, amount: debtLeft(d) });
-    });
+    openDebts().forEach(d => debtSchedule(d).forEach(x => {
+      const dd = x.late ? toISO(start) : x.date;
+      if (dd >= A && dd <= B) outs.push({ what: (num(d.monthly) ? 'Repay ' : 'Owed to ') + d.who + (x.late ? ' (late)' : ''), amount: x.amount });
+    }));
+    truckReserve(a, b).forEach(x => outs.push({ what: x.what, amount: x.amount }));
     const tin = ins.reduce((s, x) => s + x.amount, 0), tout = outs.reduce((s, x) => s + x.amount, 0);
     run = r2(run + tin - tout);
     weeks.push({ A, B, ins, outs, tin: r2(tin), tout: r2(tout), close: run });
@@ -173,13 +233,15 @@ function moneyReminders(){
   const R = [];
   if (!inBooks(isoToday())) return R;
   const sd = savingsDue();
-  if (sd >= 1) R.push({ type: 'soon', icon: 'cash', title: `Move ${money(sd)} to savings`, sub: `Your rule: ${num(S().savePct)}% of every client payment`, time: 'From payments received', sort: 4, open: () => { filters.money = 'Savings'; go('money'); } });
+  if (sd >= 1) R.push({ type: 'soon', icon: 'cash', title: `Move ${money(sd)} to savings`, sub: saveRest() ? 'Your rule: save what is left after costs, debts and VAT' : `Your rule: ${num(S().savePct)}% of every client payment`, time: saveRest() ? 'Money left over' : 'From payments received', sort: 4, open: () => { filters.money = 'Savings'; go('money'); } });
   const miss = booksExpenses().filter(needsReceipt).length;
   if (miss) R.push({ type: 'soon', icon: 'file', title: `${miss} expense(s) with no receipt`, sub: 'Add a photo, or say why there is none', time: 'Spending', sort: 7, open: () => { filters.money = 'Spending'; filters.spend = 'No receipt'; go('money'); } });
   openDebts().forEach(d => {
-    if (!d.due) return; const n = daysUntil(d.due);
-    if (n <= 5) R.push({ type: n < 0 ? 'urgent' : 'soon', icon: 'cash', title: `You owe ${d.who}`, sub: money(debtLeft(d)) + (d.what ? ' · ' + d.what : ''), time: n < 0 ? `Was due ${fmtDate(d.due)}` : n === 0 ? 'Due today' : `Due in ${n} day(s)`, sort: n, open: () => openDebt(d.id) });
+    const x = debtNext(d); if (!x) return; const n = daysUntil(x.date);
+    if (n <= 5) R.push({ type: n < 0 ? 'urgent' : 'soon', icon: 'cash', title: `Pay ${d.who}`, sub: money(x.amount) + ` · ${money(debtLeft(d))} still owed`, time: n < 0 ? `Was due ${fmtDate(x.date)}` : n === 0 ? 'Due today' : `Due in ${n} day(s)`, sort: n, open: () => openDebt(d.id) });
   });
+  const tc = num(S().truckCap), ts = truckSpent(monthKey(isoToday()));
+  if (tc && ts > tc) R.push({ type: 'soon', icon: 'cash', title: 'Truck servicing over the monthly limit', sub: `${money(ts)} spent of ${money(tc)} this month`, time: 'Truck servicing', sort: 6, open: () => { filters.money = 'Spending'; go('money'); } });
   DB.bills.forEach(b => {
     const d = monthlyDates(b.day, today(), addDays(today(), 3))[0];
     if (d) R.push({ type: 'info', icon: 'cash', title: `Bill: ${b.name}`, sub: money(b.amount), time: toISO(d) === isoToday() ? 'Due today' : `Due ${fmtDate(toISO(d))}`, sort: 5, open: () => openBill(b.id) });
@@ -218,7 +280,7 @@ function moneyOverview(){
     ${kpi('Cash you have', money(s.cash), SPEND_ACCOUNTS.map(a => a + ' ' + money(accountBalance(a))).join(' · '), 'green', "openAccounts()")}
     ${kpi('Clients owe you', money(owed), owing.length + ' job(s)', 'amber')}
     ${kpi('Profit this month', money(pl.net), `Money in ${money(pl.collected)}`, pl.net < 0 ? 'red' : 'blue', "filters.money='Profit & loss';render()")}
-    ${kpi('Savings', money(accountBalance('Savings')), `Goal ${money(bufferGoal())}`, '', "filters.money='Savings';render()")}
+    ${kpi('Savings', money(accountBalance('Savings')), `Goal ${money(savingsGoalFinal())}`, '', "filters.money='Savings';render()")}
   </div>
   <div class="two-col">
   <div>
@@ -331,7 +393,7 @@ function openExpenseForm(id, preset){
 }
 function expCatChanged(){
   const t = catType(val('e_cat')), w = document.getElementById('e_jobwrap');
-  if (w) w.style.display = ['owner', 'vat', 'debt'].includes(t) ? 'none' : '';
+  if (w) w.style.display = NOT_JOB_TYPES.includes(t) ? 'none' : '';
 }
 async function expAddPhotos(files){
   for (const f of Array.from(files || [])){
@@ -354,16 +416,20 @@ async function expDrawPhotos(){
 function saveExpense(id){
   const amount = num(val('e_amount')); if (!(amount > 0)){ toast('Please enter the amount'); return; }
   const category = val('e_cat'), t = catType(category);
+  const date0 = val('e_date') || isoToday();
+  if (t === 'big' && !inBigWindow(date0) && !confirm(`Your rule: big purchases only in ${bigMonths().map(m => MONTH_NAMES[m - 1]).join(' and ')}.\n\nRecord this ${money(amount)} purchase anyway?`)) return;
   const noReceipt = EXP_PHOTOS.length ? '' : val('e_noreceipt');
   const e = id ? byId(DB.expenses, id) : { id: uid(), created: new Date().toISOString() };
   const removed = (e.receipts || []).filter(r => !EXP_PHOTOS.some(x => x.id === r.id));
-  Object.assign(e, { amount, date: val('e_date') || isoToday(), category, jobId: ['owner', 'vat', 'debt'].includes(t) ? '' : val('e_job'),
+  Object.assign(e, { amount, date: date0, category, jobId: NOT_JOB_TYPES.includes(t) ? '' : val('e_job'),
     payee: val('e_payee'), account: val('e_account') || 'Bank', debtId: document.getElementById('e_debt') ? val('e_debt') : (e.debtId || ''),
     vat: !!(document.getElementById('e_vat') && document.getElementById('e_vat').checked), receipts: EXP_PHOTOS.slice(), noReceipt, note: val('e_note') });
   if (!id) DB.expenses.push(e);
   removed.forEach(r => Receipts.remove(r));
   save(); render();
-  if (!EXP_PHOTOS.length && !noReceipt) toast('Saved. Add the receipt photo when you can.');
+  const tc = num(S().truckCap), ts = t === 'truck' ? truckSpent(monthKey(e.date)) : 0;
+  if (t === 'truck' && tc && ts > tc) toast(`Saved. Truck servicing is ${money(r2(ts - tc))} over this month's limit.`);
+  else if (!EXP_PHOTOS.length && !noReceipt) toast('Saved. Add the receipt photo when you can.');
   else toast('Spending saved');
   if (e.jobId && current === 'jobs') openJobCosts(e.jobId); else openExpense(e.id);
   uploadReceiptsSoon();
@@ -509,16 +575,18 @@ function moneyCash(){
   <div class="two-col">
   <div>
     <div class="sec"><h3>Money you owe</h3><button class="act" onclick="openDebtForm()">Add</button></div>
-    <div class="list">${DB.debts.length ? DB.debts.map(d => { const left = debtLeft(d), n = d.due ? daysUntil(d.due) : null; return `<div class="item" onclick="openDebt('${d.id}')"><div class="ava">${svg('cash')}</div>
-      <div class="body"><div class="t">${esc(d.who)}</div><div class="s ${left > 0 && n !== null && n < 0 ? 'warn' : ''}">${left > 0 ? (d.due ? (n < 0 ? '⚠ was due ' : 'due ') + fmtDate(d.due) : 'no due date') : 'paid off'}${d.what ? ' · ' + esc(d.what) : ''}</div></div>
+    <div class="list">${DB.debts.length ? DB.debts.map(d => { const left = debtLeft(d), x = debtNext(d); return `<div class="item" onclick="openDebt('${d.id}')"><div class="ava">${svg('cash')}</div>
+      <div class="body"><div class="t">${esc(d.who)}</div><div class="s ${x && x.late ? 'warn' : ''}">${left > 0 ? (x ? (x.late ? '⚠ ' + money(x.amount) + ' was due ' : 'next ' + money(x.amount) + ' on ') + fmtDate(x.date) : 'no due date') : 'paid off'}${num(d.monthly) ? ' · ' + money(d.monthly) + ' a month' : ''}</div></div>
       <div class="right"><div class="amt" style="color:${left > 0 ? 'var(--red)' : 'var(--green)'}">${money(left)}</div></div></div>`; }).join('') : emptyState('You owe nothing here', 'Add supplier credit, loans or money borrowed')}</div>
   </div>
   <div>
     <div class="sec"><h3>Regular monthly costs</h3><button class="act" onclick="openBillForm()">Add</button></div>
     <div class="list">
       ${DB.staff.length ? `<div class="item" onclick="go('team')"><div class="ava">${svg('users')}</div><div class="body"><div class="t">Salaries</div><div class="s">${DB.staff.length} staff · on the ${S().payrollDay || 25}th</div></div><div class="right"><div class="amt" style="color:var(--txt)">${money(staffMonthly())}</div></div></div>` : ''}
-      ${DB.bills.map(b => `<div class="item" onclick="openBill('${b.id}')"><div class="ava">${svg('file')}</div><div class="body"><div class="t">${esc(b.name)}</div><div class="s">on the ${esc(b.day)}th · ${esc(b.account || 'Bank')}</div></div><div class="right"><div class="amt" style="color:var(--txt)">${money(b.amount)}</div></div></div>`).join('')}
+      ${DB.bills.map(b => `<div class="item" onclick="openBill('${b.id}')"><div class="ava">${svg('file')}</div><div class="body"><div class="t">${esc(b.name)}</div><div class="s">day ${esc(b.day)} of the month · ${esc(b.account || 'Bank')}</div></div><div class="right"><div class="amt" style="color:var(--txt)">${money(b.amount)}</div></div></div>`).join('')}
       ${!DB.staff.length && !DB.bills.length ? emptyState('None yet', 'Add rent, power, data and other monthly costs') : ''}
+      ${debtMonthlyNow() ? `<div class="item" onclick="filters.money='Cash flow';render()"><div class="ava">${svg('cash')}</div><div class="body"><div class="t">Debt repayments</div><div class="s">${openDebts().filter(d => num(d.monthly)).length} debt(s) paid monthly</div></div><div class="right"><div class="amt" style="color:var(--txt)">${money(debtMonthlyNow())}</div></div></div>` : ''}
+      ${num(S().truckCap) ? `<div class="item" onclick="go('settings')"><div class="ava">${svg('cash')}</div><div class="body"><div class="t">Truck servicing limit</div><div class="s">${money(truckSpent(monthKey(isoToday())))} used this month</div></div><div class="right"><div class="amt" style="color:var(--txt)">${money(S().truckCap)}</div></div></div>` : ''}
       <div class="panel">Fixed costs each month: <b>${money(fixedMonthly())}</b></div>
     </div>
   </div></div>
@@ -538,21 +606,34 @@ function openWeek(i){
 
 /* ── Money you owe ── */
 function openDebtForm(id){
-  const d = id ? byId(DB.debts, id) : { who: '', what: '', amount: '', due: '' };
+  const d = id ? byId(DB.debts, id) : { who: '', what: '', amount: '', due: '', monthly: '', start: booksStart().slice(0, 7), months: '', day: 1 };
   openSheet(`<h3>${id ? 'Edit' : 'Money you owe'}</h3><div class="ssub">Supplier credit, a loan, money borrowed</div>
     <div class="field"><label>Who you owe</label><input id="d_who" value="${esc(d.who)}" placeholder="e.g. Board supplier"></div>
     <div class="field"><label>What for</label><input id="d_what" value="${esc(d.what)}"></div>
+    <div class="block"><b>Paid monthly</b>Fill these for a debt paid in equal monthly amounts. Leave them empty for one payment on a due date.</div>
     <div class="row2">
-      <div class="field"><label>Amount owed (${CUR})</label><input id="d_amount" type="number" inputmode="decimal" step="0.01" value="${esc(d.amount)}"></div>
-      <div class="field"><label>Due date</label><input id="d_due" type="date" value="${esc(d.due)}"></div>
+      <div class="field"><label>Each month (${CUR})</label><input id="d_monthly" type="number" inputmode="decimal" step="0.01" value="${esc(d.monthly || '')}" oninput="debtTotal()"></div>
+      <div class="field"><label>For how many months</label><input id="d_months" type="number" inputmode="numeric" value="${esc(d.months || '')}" oninput="debtTotal()"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>First payment month</label><input id="d_start" type="month" value="${esc(d.start || '')}"></div>
+      <div class="field"><label>Day of the month</label><input id="d_day" type="number" min="1" max="31" value="${esc(d.day || 1)}"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Total owed (${CUR})</label><input id="d_amount" type="number" inputmode="decimal" step="0.01" value="${esc(d.amount)}"></div>
+      <div class="field"><label>Or one due date</label><input id="d_due" type="date" value="${esc(d.due || '')}"></div>
     </div>
     <button class="btn" onclick="saveDebt('${id || ''}')">Save</button><button class="btn ghost" onclick="closeSheet()">Cancel</button>`);
 }
+function debtTotal(){ const m = num(val('d_monthly')), n = num(val('d_months')); if (m && n) document.getElementById('d_amount').value = r2(m * n); }
 function saveDebt(id){
-  const who = val('d_who'), amount = num(val('d_amount'));
+  const who = val('d_who'), monthly = num(val('d_monthly')), months = Math.round(num(val('d_months')));
+  let amount = num(val('d_amount')); if (!amount && monthly && months) amount = r2(monthly * months);
   if (!who || !(amount > 0)){ toast('Please enter who and how much'); return; }
+  if (monthly && !val('d_start')){ toast('Please choose the first payment month'); return; }
   const d = id ? byId(DB.debts, id) : { id: uid(), created: isoToday() };
-  Object.assign(d, { who, what: val('d_what'), amount, due: val('d_due') });
+  Object.assign(d, { who, what: val('d_what'), amount, due: monthly ? '' : val('d_due'), monthly: monthly || '', months: monthly ? (months || Math.ceil(amount / monthly)) : '',
+    start: monthly ? val('d_start') : '', day: Math.min(31, Math.max(1, +val('d_day') || 1)) });
   if (!id) DB.debts.push(d);
   save(); openDebt(d.id); render(); toast('Saved');
 }
@@ -561,9 +642,10 @@ function openDebt(id){
   const pays = DB.expenses.filter(e => e.debtId === id).sort((a, b) => b.date.localeCompare(a.date));
   openSheet(`<h3>${esc(d.who)}</h3><div class="ssub">${esc(d.what || 'Money you owe')}</div>
     ${line('Owed', money(d.amount))}${line('Paid off', money(debtPaid(d)))}${line('Still owed', money(debtLeft(d)), { b: 1, style: debtLeft(d) > 0 ? 'color:var(--red)' : 'color:var(--green)' })}
-    ${line('Due', d.due ? fmtDate(d.due) : '—')}
+    ${num(d.monthly) ? line('Each month', `${money(d.monthly)} on day ${esc(d.day || 1)}, ${esc(d.months)} months from ${esc(monthName(d.start))}`) : line('Due', d.due ? fmtDate(d.due) : '—')}
+    ${(() => { const x = debtNext(d); return x ? line('Next payment', `${money(x.amount)} · ${x.late ? 'was due ' : ''}${fmtDate(x.date)}`, { style: x.late ? 'color:var(--red)' : '' }) : ''; })()}
     ${pays.length ? `<div class="block"><b>Payments</b>${pays.map(e => `${fmtDate(e.date)} · ${money(e.amount)}`).join('\n')}</div>` : ''}
-    ${debtLeft(d) > 0 ? `<button class="btn" onclick="openExpenseForm('', {category:'Loan or debt repayment', payee:${esc(JSON.stringify(d.who))}, debtId:'${id}', amount:${debtLeft(d)}})">Record a payment to ${esc(d.who)}</button>` : ''}
+    ${debtLeft(d) > 0 ? `<button class="btn" onclick="openExpenseForm('', {category:'Loan or debt repayment', payee:${esc(JSON.stringify(d.who))}, debtId:'${id}', amount:${(debtNext(d) || { amount: debtLeft(d) }).amount}})">Record a payment to ${esc(d.who)}</button>` : ''}
     <button class="btn ghost" onclick="openDebtForm('${id}')">Edit</button>
     <button class="btn danger" onclick="deleteDebt('${id}')">Delete</button>`);
 }
@@ -595,7 +677,7 @@ function saveBill(id){
 }
 function openBill(id){
   const b = byId(DB.bills, id); if (!b) return;
-  openSheet(`<h3>${esc(b.name)}</h3><div class="ssub">${money(b.amount)} on the ${esc(b.day)}th of each month</div>
+  openSheet(`<h3>${esc(b.name)}</h3><div class="ssub">${money(b.amount)} on day ${esc(b.day)} of each month</div>
     <button class="btn" onclick="openExpenseForm('', {category:${esc(JSON.stringify(b.category || 'Other running cost'))}, payee:${esc(JSON.stringify(b.name))}, amount:${num(b.amount)}, account:'${esc(b.account || 'Bank')}'})">Record that I paid it</button>
     <button class="btn ghost" onclick="openBillForm('${id}')">Edit</button>
     <button class="btn danger" onclick="if(confirm('Remove this monthly cost?')){DB.bills=DB.bills.filter(x=>x.id!=='${id}');forget('${id}');save();closeSheet();render();}">Remove</button>`);
@@ -638,30 +720,63 @@ function printReport(){ document.body.classList.add('print-report'); window.prin
 
 /* ── Savings ── */
 function moneySavings(){
-  const sav = accountBalance('Savings'), goal = bufferGoal(), due = savingsDue();
-  const w = goal ? Math.min(100, pct(sav, goal)) : 0;
+  const sav = accountBalance('Savings'), due = savingsDue(), steps = savingsSteps();
+  const cur = steps.find(x => x.amount > sav) || steps[steps.length - 1];
+  const final = savingsGoalFinal(), wCur = cur.amount ? Math.min(100, pct(sav, cur.amount)) : 0, wAll = final ? Math.min(100, pct(sav, final)) : 0;
+  const plans = plannedBig(), win = bigMonths().map(m => MONTH_NAMES[m - 1]).join(' and ');
+  const t = today(), nextWin = (() => { for (let i = 0; i < 13; i++){ const d = new Date(t.getFullYear(), t.getMonth() + i, 1); if (bigMonths().includes(d.getMonth() + 1)) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; } return ''; })();
+  const nextPlans = plans.filter(p => p.month === nextWin), nextTotal = nextPlans.reduce((x, p) => x + num(p.amount), 0);
   return `
   <div class="pipe" style="margin-top:6px">
     <div class="l" style="margin:0 0 6px">Savings</div>
     <div class="v">${money(sav)}</div>
-    <div class="l">Goal: ${num(S().bufferMonths || 3)} months of fixed costs = ${money(goal)}</div>
-    <div class="bar"><div style="width:${w}%;background:var(--green)"></div></div>
-    <div class="legend"><span>${w}% of the goal</span></div>
+    <div class="l">${sav >= final ? 'Final goal reached.' : `Now working on: <b style="color:var(--txt)">${esc(cur.name)}</b>, ${money(cur.amount)}`}</div>
+    <div class="bar"><div style="width:${wCur}%;background:var(--green)"></div></div>
+    <div class="legend">${steps.map(x => `<span><i style="background:${sav >= x.amount ? 'var(--green)' : 'var(--line2)'}"></i>${esc(x.name)} · ${money(x.amount)}</span>`).join('')}</div>
+    <div class="l" style="margin-top:8px">${wAll}% of the final goal of ${money(final)}</div>
   </div>
-  ${due >= 1 ? `<div class="note" style="margin-top:10px">${svg('cash')}<div><b>Move ${money(due)} to savings.</b> Your rule is ${num(S().savePct)}% of every client payment before VAT. Move it in the bank first, then record it here.
-    <button class="btn" style="margin-top:10px" onclick="openTransferForm({from:'Bank',to:'Savings',amount:${due}})">I moved it</button></div></div>` : `<div class="panel" style="margin-top:10px">Savings are up to date with your rule.</div>`}
+  ${due >= 1 ? `<div class="note" style="margin-top:10px">${svg('cash')}<div><b>Move ${money(due)} to savings.</b> ${saveRest() ? `That is what's left after VAT, money to finish jobs, the next 30 days of salaries, bills, debt payments and truck servicing${num(S().floatAmount) ? `, and ${money(S().floatAmount)} kept as working cash` : ''}.` : `Your rule is ${num(S().savePct)}% of every client payment before VAT.`} Move it in the bank first, then record it here.
+    <button class="btn" style="margin-top:10px" onclick="openTransferForm({from:'Bank',to:'Savings',amount:${due}})">I moved it</button></div></div>` : `<div class="panel" style="margin-top:10px">${saveRest() ? 'Nothing is left over to save right now: every kwacha is needed for costs, debts, VAT or jobs.' : 'Savings are up to date with your rule.'}</div>`}
+  <div class="sec"><h3>Big purchases: ${esc(win)} only</h3><button class="act" onclick="openPlanBigForm()">Add</button></div>
+  <div class="list">${plans.length ? plans.map(p => `<div class="item" onclick="openPlanBigForm('${p.id}')"><div class="ava">${svg('calendar')}</div>
+      <div class="body"><div class="t">${esc(p.name)}</div><div class="s">${esc(monthName(p.month))}</div></div><div class="right"><div class="amt">${money(p.amount)}</div></div></div>`).join('')
+    : emptyState('No big purchases planned', 'Machines, vehicles and investments wait for the window')}
+    ${nextPlans.length ? `<div class="panel">${esc(monthName(nextWin))}: ${money(nextTotal)} planned, ${sav >= nextTotal ? 'covered by your savings.' : `${money(r2(nextTotal - sav))} more than your savings now.`}</div>` : ''}
+  </div>
   <div class="sec"><h3>Your cash rules</h3></div>
   <div class="panel">
     <b>1. The job's money stays with the job.</b> When a deposit comes in, the planned cost of that job is not yours to spend. Safe to spend already holds it back.<br><br>
     <b>2. VAT is ZRA's money.</b> ${vatOn() ? `${vatRate()}% VAT is inside every payment. VAT you owe now: <b>${money(Math.max(0, vatOwed()))}</b>.` : 'VAT is switched off in Settings.'}<br><br>
-    <b>3. Pay yourself a fixed amount.</b> Record what you take as Owner's pay, once a month, not whenever cash is there.<br><br>
-    <b>4. Save first.</b> ${num(S().savePct)}% of every client payment goes to the savings account the day it arrives, until you hold ${num(S().bufferMonths || 3)} months of fixed costs.<br><br>
-    <b>5. No new debt while you are short.</b> If safe to spend is below zero, buy only what an active job has already paid for.
+    <b>3. Costs and debts come before savings.</b> Salaries, bills and debt payments for the next 30 days are held back first${debtMonthlyNow() ? `: debt payments are ${money(debtMonthlyNow())} a month now` : ''}.<br><br>
+    <b>4. Save ${saveRest() ? "everything that's left" : num(S().savePct) + '% of every client payment'}.</b> Move it the day it shows here, until you reach ${money(final)}.<br><br>
+    <b>5. Big spending waits for ${esc(win)}.</b> Machines, vehicles and investments are paid from savings in the window, never from job money.${num(S().truckCap) ? `<br><br><b>6. Truck servicing has a limit.</b> ${money(S().truckCap)} a month; ${money(truckSpent(monthKey(isoToday())))} used this month.` : ''}
     <button class="btn ghost" onclick="go('settings')">Change the rules in Settings</button>
   </div>
   <div class="sec"><h3>Moves</h3></div>
   <div class="list">${booksTransfers().length ? booksTransfers().slice().sort((a, b) => b.date.localeCompare(a.date)).map(t => `<div class="item" onclick="if(confirm('Delete this move?')){DB.transfers=DB.transfers.filter(x=>x.id!=='${t.id}');forget('${t.id}');save();render();}"><div class="ava">${svg('sync')}</div>
     <div class="body"><div class="t">${esc(t.from)} → ${esc(t.to)}</div><div class="s">${fmtDate(t.date)}${t.note ? ' · ' + esc(t.note) : ''}</div></div><div class="right"><div class="amt">${money(t.amount)}</div></div></div>`).join('') : emptyState('No moves yet', 'Money moved to savings shows here')}</div>`;
+}
+function openPlanBigForm(id){
+  const p = id ? byId(DB.plans, id) : { name: '', amount: '', month: '' };
+  const t = today(), months = [];
+  for (let i = 0; i < 24 && months.length < 6; i++){ const d = new Date(t.getFullYear(), t.getMonth() + i, 1); if (bigMonths().includes(d.getMonth() + 1)) months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); }
+  if (p.month && !months.includes(p.month)) months.unshift(p.month);
+  openSheet(`<h3>${id ? 'Edit big purchase' : 'Plan a big purchase'}</h3><div class="ssub">A machine, vehicle or investment, paid from savings in ${bigMonths().map(m => MONTH_NAMES[m - 1]).join(' or ')}</div>
+    <div class="field"><label>What</label><input id="bp_name" value="${esc(p.name)}" placeholder="e.g. Edge bander"></div>
+    <div class="row2">
+      <div class="field"><label>Amount (${CUR})</label><input id="bp_amount" type="number" inputmode="decimal" step="0.01" value="${esc(p.amount)}"></div>
+      <div class="field"><label>When</label><select id="bp_month">${months.map(m => `<option value="${m}" ${m === p.month ? 'selected' : ''}>${monthName(m)}</option>`).join('')}</select></div>
+    </div>
+    <button class="btn" onclick="savePlanBig('${id || ''}')">Save</button>
+    ${id ? `<button class="btn danger" onclick="if(confirm('Remove this plan?')){DB.plans=DB.plans.filter(x=>x.id!=='${id}');forget('${id}');save();closeSheet();render();}">Remove</button>` : ''}
+    <button class="btn ghost" onclick="closeSheet()">Cancel</button>`);
+}
+function savePlanBig(id){
+  const name = val('bp_name'), amount = num(val('bp_amount')); if (!name || !(amount > 0)){ toast('Please enter what and how much'); return; }
+  const p = id ? byId(DB.plans, id) : { id: uid() };
+  Object.assign(p, { name, amount, month: val('bp_month') });
+  if (!id) DB.plans.push(p);
+  save(); closeSheet(); render(); toast('Planned');
 }
 
 /* ── Invoices (as before) ── */
@@ -710,9 +825,21 @@ function settingsBooks(){
     <label style="display:flex;gap:10px;align-items:center;margin:4px 0 12px"><input id="bk_vaton" type="checkbox" ${vatOn() ? 'checked' : ''} style="width:20px;height:20px"> My prices include VAT (I charge clients VAT)</label>
     <div class="row2">
       <div class="field"><label>VAT rate (%)</label><input id="bk_rate" type="number" inputmode="decimal" value="${esc(vatRate())}"></div>
-      <div class="field"><label>Save this % of every client payment</label><input id="bk_save" type="number" inputmode="decimal" value="${esc(num(S().savePct))}"></div>
+      <div class="field"><label>Savings rule</label><select id="bk_mode"><option value="rest" ${saveRest() ? 'selected' : ''}>Save what's left after costs</option><option value="percent" ${saveRest() ? '' : 'selected'}>Save a % of each payment</option></select></div>
     </div>
-    <div class="field"><label>Savings goal: months of fixed costs</label><input id="bk_buf" type="number" inputmode="decimal" value="${esc(num(S().bufferMonths || 3))}"></div>
+    <div class="row2">
+      <div class="field"><label>The % (if saving a %)</label><input id="bk_save" type="number" inputmode="decimal" value="${esc(num(S().savePct))}"></div>
+      <div class="field"><label>Keep as working cash (${CUR})</label><input id="bk_float" type="number" inputmode="decimal" value="${esc(num(S().floatAmount))}"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Safety reserve: months of fixed costs</label><input id="bk_buf" type="number" inputmode="decimal" value="${esc(num(S().bufferMonths || 3))}"></div>
+      <div class="field"><label>Next savings step (${CUR})</label><input id="bk_step" type="number" inputmode="decimal" value="${esc(num(S().goalStep))}"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Final savings goal (${CUR})</label><input id="bk_goal" type="number" inputmode="decimal" value="${esc(num(S().goalAmount))}"></div>
+      <div class="field"><label>Truck servicing limit a month (${CUR})</label><input id="bk_truck" type="number" inputmode="decimal" value="${esc(num(S().truckCap) || '')}"></div>
+    </div>
+    <div class="field"><label>Big purchases only in</label><select id="bk_big"><option value="6,12" ${bigMonths().join(',') === '6,12' ? 'selected' : ''}>June and December</option><option value="12" ${bigMonths().join(',') === '12' ? 'selected' : ''}>December only</option></select></div>
     <button class="btn" onclick="saveBooks()">Save the books settings</button>
     <button class="btn ghost" onclick="pickFile('fileCarry')">Carry over unfinished jobs from a backup file</button>
   </div>
@@ -722,7 +849,9 @@ function saveBooks(){
   const start = val('bk_start'); if (!start){ toast('Please choose the start date'); return; }
   const opening = {}; ACCOUNTS.forEach((a, i) => { opening[a] = num(val('bk_acc_' + i)); });
   Object.assign(DB.settings, { booksStart: start, opening, vatOpen: num(val('bk_vat')), vatOn: document.getElementById('bk_vaton').checked,
-    vatRate: num(val('bk_rate')) || 16, savePct: Math.max(0, Math.min(100, num(val('bk_save')))), bufferMonths: Math.max(0, num(val('bk_buf'))) });
+    vatRate: num(val('bk_rate')) || 16, savePct: Math.max(0, Math.min(100, num(val('bk_save')))), bufferMonths: Math.max(0, num(val('bk_buf'))),
+    saveMode: val('bk_mode') === 'rest' ? 'rest' : 'percent', floatAmount: Math.max(0, num(val('bk_float'))), goalStep: Math.max(0, num(val('bk_step'))),
+    goalAmount: Math.max(0, num(val('bk_goal'))), truckCap: Math.max(0, num(val('bk_truck'))), bigMonths: val('bk_big').split(',').map(Number) });
   save(); render(); toast('Books settings saved');
 }
 function receiptsPanel(){

@@ -12,7 +12,7 @@
 const STORE_KEY = 'zafriq_data_v2';
 const OLD_STORE_KEY = 'zafriq_data_v1';
 const META_KEY = 'zafriq_meta_v2';
-const APP_VERSION = '2.3.1';
+const APP_VERSION = '2.4.0';
 const CUR = 'K';
 
 const STAGES = ['Survey','Design','Quoted','Contract agreed','Deposit paid','In production','Installed','Balance paid','Lost'];
@@ -23,12 +23,16 @@ const LEAD_SOURCES = ['WhatsApp','Facebook','Instagram','LinkedIn','Google','Web
 
 function emptyDB(){
   return { version:2, updatedAt:'', jobs:[], leads:[], payments:[], invoices:[], staff:[],
-           expenses:[], transfers:[], debts:[], bills:[], deleted:{},
+           expenses:[], transfers:[], debts:[], bills:[], plans:[], deleted:{},
            settings:{ payrollDay:25, owner:'Gabriel', booksStart:'2027-01-01', opening:{}, vatOpen:0,
-                      vatOn:true, vatRate:16, savePct:10, bufferMonths:3 } };
+                      vatOn:true, vatRate:16, savePct:10, bufferMonths:3,
+                      saveMode:'percent', floatAmount:0, goalStep:500000, goalAmount:2000000,
+                      truckCap:0, bigMonths:[6,12] } };
 }
 
 /* ── Storage ── */
+/* Declared before the first load: the load below uses it straight away. */
+const ARRAY_KEYS = ['jobs','leads','payments','invoices','staff','expenses','transfers','debts','bills','plans'];
 let DB = load();
 let META = loadMeta();
 
@@ -53,7 +57,6 @@ function save(){
   queueSync();
 }
 
-const ARRAY_KEYS = ['jobs','leads','payments','invoices','staff','expenses','transfers','debts','bills'];
 /* A deleted record is remembered by id, so the other device does not bring it back when both changed. */
 function forget(id){ if(!DB.deleted) DB.deleted={}; DB.deleted[id]=isoToday(); }
 /* Joins two copies that both changed since the last sync: nothing added on either device is lost. */
@@ -76,6 +79,16 @@ function normalise(d){
   if (!out.deleted || typeof out.deleted!=='object' || Array.isArray(out.deleted)) out.deleted = {};
   out.settings = Object.assign(emptyDB().settings, (d && d.settings) || {});
   if (!out.settings.opening || typeof out.settings.opening!=='object') out.settings.opening = {};
+  if (!Array.isArray(out.settings.bigMonths) || !out.settings.bigMonths.length) out.settings.bigMonths = [6,12];
+  // A monthly "Repay <name>" cost kept beside a debt becomes that debt's own instalments (version 2.4).
+  out.debts.forEach(dbt=>{
+    if (num(dbt.monthly)) return;
+    const b = out.bills.find(x=>x.name==='Repay '+dbt.who && x.category==='Loan or debt repayment');
+    if (!b) return;
+    dbt.monthly = num(b.amount); dbt.day = +b.day||1; dbt.start = dbt.start || (out.settings.booksStart||'2027-01-01').slice(0,7);
+    dbt.months = dbt.months || Math.round(num(dbt.amount)/dbt.monthly) || 1;
+    out.bills = out.bills.filter(x=>x.id!==b.id); out.deleted[b.id] = new Date().toISOString().slice(0,10);
+  });
   out.version = 2;
   return out;
 }
@@ -483,6 +496,7 @@ function savePayment(jobId){
   if (balBefore>0 && balanceOf(j)===0 && MONEY_STAGES.includes(j.stage) && j.stage==='Installed') j.stage = 'Balance paid';
   j.lastNews = `Payment of ${money(amt)} received${note?' ('+note+')':''}`; j.lastNewsDate = date;
   save(); openJob(jobId); render();
+  if (DB.settings.saveMode==='rest' && typeof savingsDue==='function'){ const sd = savingsDue(); toast(sd>=1 ? `Payment saved. ${money(sd)} is left over to move to savings.` : 'Payment saved'); return; }
   const sv = (typeof exVat==='function' && inBooks(date)) ? Math.round(exVat(amt,true)*num(DB.settings.savePct))/100 : 0;
   toast(sv>=1 ? `Payment saved. Move ${money(sv)} to savings.` : 'Payment saved');
 }
