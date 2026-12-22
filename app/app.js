@@ -12,7 +12,7 @@
 const STORE_KEY = 'zafriq_data_v2';
 const OLD_STORE_KEY = 'zafriq_data_v1';
 const META_KEY = 'zafriq_meta_v2';
-const APP_VERSION = '2.2.2';
+const APP_VERSION = '2.3.0';
 const CUR = 'K';
 
 const STAGES = ['Survey','Design','Quoted','Contract agreed','Deposit paid','In production','Installed','Balance paid','Lost'];
@@ -23,7 +23,9 @@ const LEAD_SOURCES = ['WhatsApp','Facebook','Instagram','LinkedIn','Google','Web
 
 function emptyDB(){
   return { version:2, updatedAt:'', jobs:[], leads:[], payments:[], invoices:[], staff:[],
-           settings:{ payrollDay:25, owner:'Gabriel' } };
+           expenses:[], transfers:[], debts:[], bills:[], deleted:{},
+           settings:{ payrollDay:25, owner:'Gabriel', booksStart:'2027-01-01', opening:{}, vatOpen:0,
+                      vatOn:true, vatRate:16, savePct:10, bufferMonths:3 } };
 }
 
 /* ── Storage ── */
@@ -51,11 +53,29 @@ function save(){
   queueSync();
 }
 
+const ARRAY_KEYS = ['jobs','leads','payments','invoices','staff','expenses','transfers','debts','bills'];
+/* A deleted record is remembered by id, so the other device does not bring it back when both changed. */
+function forget(id){ if(!DB.deleted) DB.deleted={}; DB.deleted[id]=isoToday(); }
+/* Joins two copies that both changed since the last sync: nothing added on either device is lost. */
+function mergeDB(local, remote){
+  const newer = (Date.parse(local.updatedAt||'')||0) >= (Date.parse(remote.updatedAt||'')||0) ? local : remote;
+  const older = newer===local ? remote : local;
+  const out = normalise(JSON.parse(JSON.stringify(newer)));
+  out.deleted = Object.assign({}, older.deleted||{}, newer.deleted||{});
+  ARRAY_KEYS.forEach(k=>{
+    const seen = new Set((out[k]||[]).map(x=>x.id));
+    (older[k]||[]).forEach(x=>{ if(x && x.id && !seen.has(x.id)) out[k].push(JSON.parse(JSON.stringify(x))); });
+    out[k] = out[k].filter(x=>!(x && out.deleted[x.id]));
+  });
+  return out;
+}
 function normalise(d){
   const base = emptyDB();
   const out = Object.assign(base, d || {});
-  ['jobs','leads','payments','invoices','staff'].forEach(k=>{ if(!Array.isArray(out[k])) out[k]=[]; });
+  ARRAY_KEYS.forEach(k=>{ if(!Array.isArray(out[k])) out[k]=[]; });
+  if (!out.deleted || typeof out.deleted!=='object' || Array.isArray(out.deleted)) out.deleted = {};
   out.settings = Object.assign(base.settings, (d && d.settings) || {});
+  if (!out.settings.opening || typeof out.settings.opening!=='object') out.settings.opening = {};
   out.version = 2;
   return out;
 }
@@ -177,6 +197,7 @@ function buildReminders(){
     }
   }
   if (typeof edReminders === 'function') R.push(...edReminders());
+  if (typeof moneyReminders === 'function') R.push(...moneyReminders());
   R.sort((a,b)=>a.sort-b.sort);
   return R;
 }
@@ -230,7 +251,7 @@ function renderNav(){
     ${SIDE.map(t=>`<button class="side-btn ${t.id===current?'active':''}" onclick="go('${t.id}')">${svg(t.icon)} ${t.label}</button>`).join('')}
     <div class="side-foot"><span class="gold">ZAFRIQ INTERIOR CABINETS</span><br>A member of the African Loyalties Group of Companies<br>Lusaka, Zambia</div>`;
 }
-let filters = { jobs:'Active', leads:'Open', q:'', leadsTab:'edward', edward:'To call' };
+let filters = { jobs:'Active', leads:'Open', q:'', leadsTab:'edward', edward:'To call', money:'Overview', spend:'This month', sq:'', plp:'This month' };
 function go(screen){
   current = screen;
   closeSheet();
@@ -296,6 +317,7 @@ function screenHome(){
   ${urgent.length ? `
     <div class="sec"><h3>Needs your attention</h3><button class="act" onclick="go('reminders')">See all ${REM.length}</button></div>
     <div class="list">${remList(urgent)}</div>` : ''}
+  ${typeof safeToSpend==='function' ? `<div class="sec"><h3>Your cash today</h3></div>${safeCard(safeToSpend())}` : ''}
   <div class="sec"><h3>Business at a glance</h3></div>
   <div class="kpi-grid">
     <div class="kpi" onclick="filters.jobs='Active';go('jobs')"><div class="label">Active jobs</div><div class="value">${active.length}</div><div class="meta">${openLeads} open lead(s)</div></div>
@@ -375,8 +397,10 @@ function openJob(id){
     ${j.lastNews?`<div class="block"><b>Last news ${j.lastNewsDate?'· '+fmtDate(j.lastNewsDate):''}</b>${esc(j.lastNews)}</div>`:''}
     ${j.toConfirm?`<div class="block"><b>To confirm</b>${esc(j.toConfirm)}</div>`:''}
     ${j.notes?`<div class="block"><b>Notes</b>${esc(j.notes)}</div>`:''}
+    ${(()=>{ const sp=jobSpent(j), pl=jobPlanTotal(j); return (sp||pl||MONEY_STAGES.includes(j.stage)) ? `<div class="drow" style="cursor:pointer" onclick="openJobCosts('${id}')"><span class="k">Job costs</span><span class="v gold">Spent ${money(sp)}${pl?' of '+money(pl)+' planned':''} ›</span></div>` : ''; })()}
     ${pays.length?`<div class="block"><b>Payments</b>${pays.map(p=>`${fmtDate(p.date)} · ${money(p.amount)}${p.note?' · '+esc(p.note):''}`).join('\n')}</div>`:''}
     <button class="btn" onclick="openPaymentForm('${id}')">Record a payment</button>
+    <button class="btn ghost" onclick="openJobCosts('${id}')">Job costs and receipts</button>
     <button class="btn ghost" onclick="openCalendar(calForJob(byId(DB.jobs,'${id}')))">${'Add next step to my calendar'}</button>
     ${bal>0&&j.balanceDue?`<button class="btn ghost" onclick="openCalendar(calForBalance(byId(DB.jobs,'${id}')))">Add balance due date to my calendar</button>`:''}
     ${j.phone?`<button class="btn ghost" onclick="openWhatsApp('${esc(j.phone)}', followUpText('${id}'))">${'Message on WhatsApp'}</button>`:''}
@@ -385,7 +409,7 @@ function openJob(id){
   `);
 }
 function setJobStage(id,s){ const j=byId(DB.jobs,id); if(!j) return; j.stage=s; j.lastNews=`Stage changed to ${s}`; j.lastNewsDate=isoToday(); save(); render(); toast('Stage updated'); }
-function deleteJob(id){ const j=byId(DB.jobs,id); if(!j||!confirm(`Delete ${j.client}'s job? Its payments stay in Money.`)) return; DB.jobs=DB.jobs.filter(x=>x.id!==id); save(); closeSheet(); render(); toast('Job deleted'); }
+function deleteJob(id){ const j=byId(DB.jobs,id); if(!j||!confirm(`Delete ${j.client}'s job? Its payments stay in Money.`)) return; DB.jobs=DB.jobs.filter(x=>x.id!==id); forget(id); save(); closeSheet(); render(); toast('Job deleted'); }
 
 function openJobForm(id){
   const j = id ? byId(DB.jobs,id) : newJob();
@@ -441,7 +465,10 @@ function openPaymentForm(jobId){
       <div class="field"><label>Amount (${CUR})</label><input id="p_amount" type="number" inputmode="decimal" step="0.01"></div>
       <div class="field"><label>Date received</label><input id="p_date" type="date" value="${isoToday()}"></div>
     </div>
-    <div class="field"><label>Note</label><input id="p_note" placeholder="e.g. Deposit, Stanbic transfer"></div>
+    <div class="row2">
+      <div class="field"><label>Paid into</label><select id="p_account">${['Bank','Cash','Mobile money'].map(a=>`<option>${a}</option>`).join('')}</select></div>
+      <div class="field"><label>Note</label><input id="p_note" placeholder="e.g. Deposit"></div>
+    </div>
     <button class="btn" onclick="savePayment('${jobId}')">Save payment</button>
     <button class="btn ghost" onclick="openJob('${jobId}')">Cancel</button>`);
 }
@@ -449,13 +476,15 @@ function savePayment(jobId){
   const j = byId(DB.jobs,jobId); const amt = num(val('p_amount'));
   if (!j || amt<=0){ toast('Please enter the amount'); return; }
   const date = val('p_date') || isoToday(), note = val('p_note');
-  DB.payments.push({ id:uid(), jobId, client:j.client, date, amount:amt, note });
+  DB.payments.push({ id:uid(), jobId, client:j.client, date, amount:amt, note, account:val('p_account')||'Bank' });
   const balBefore = balanceOf(j);
   j.paid = num(j.paid) + amt;
   if (j.balance!=='' && j.balance!==null) j.balance = Math.max(0, Math.round((num(j.balance)-amt)*100)/100);
   if (balBefore>0 && balanceOf(j)===0 && MONEY_STAGES.includes(j.stage) && j.stage==='Installed') j.stage = 'Balance paid';
   j.lastNews = `Payment of ${money(amt)} received${note?' ('+note+')':''}`; j.lastNewsDate = date;
-  save(); openJob(jobId); render(); toast('Payment saved');
+  save(); openJob(jobId); render();
+  const sv = (typeof exVat==='function' && inBooks(date)) ? Math.round(exVat(amt,true)*num(DB.settings.savePct))/100 : 0;
+  toast(sv>=1 ? `Payment saved. Move ${money(sv)} to savings.` : 'Payment saved');
 }
 
 /* ── WhatsApp follow-up (a simple message you can edit before sending) ── */
@@ -519,7 +548,7 @@ function openLead(id){
     <button class="btn danger" onclick="deleteLead('${id}')">Delete lead</button>`);
 }
 function setLeadStatus(id,s){ const l=byId(DB.leads,id); if(!l) return; l.status=s; save(); render(); toast('Status updated'); }
-function deleteLead(id){ const l=byId(DB.leads,id); if(!l||!confirm(`Delete the lead for ${l.name}?`)) return; DB.leads=DB.leads.filter(x=>x.id!==id); save(); closeSheet(); render(); toast('Lead deleted'); }
+function deleteLead(id){ const l=byId(DB.leads,id); if(!l||!confirm(`Delete the lead for ${l.name}?`)) return; DB.leads=DB.leads.filter(x=>x.id!==id); forget(id); save(); closeSheet(); render(); toast('Lead deleted'); }
 function convertLead(id){
   const l = byId(DB.leads,id); if(!l) return;
   const j = newJob({ client:l.name, phone:l.phone, rooms:l.interest, stage:'Survey', notes:l.notes, nextAction:'Book the site survey', nextDate:isoToday() });
@@ -555,47 +584,12 @@ function saveLead(id){
   save(); openLead(l.id); render(); toast('Lead saved');
 }
 
-/* ════════ MONEY ════════ */
-function screenMoney(){
-  const t = today();
-  const mStart = toISO(new Date(t.getFullYear(),t.getMonth(),1));
-  const owing = DB.jobs.filter(j=>!CLOSED_STAGES.includes(j.stage) && balanceOf(j)>0).sort((a,b)=>(a.balanceDue||'9').localeCompare(b.balanceDue||'9'));
-  const owed = owing.reduce((s,j)=>s+balanceOf(j),0);
-  const inMonth = DB.payments.filter(p=>p.date>=mStart).reduce((s,p)=>s+num(p.amount),0);
-  const pays = [...DB.payments].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);
-  const unpaidInv = DB.invoices.filter(i=>i.status!=='Paid').reduce((s,i)=>s+num(i.amount),0);
-  return `
-  <div class="title"><h2>Money</h2><div class="sub">Balances, payments and invoices</div></div>
-  <div class="kpi-grid" style="margin-top:8px">
-    <div class="kpi red"><div class="label">Balances owed</div><div class="value">${money(owed)}</div><div class="meta">${owing.length} job(s)</div></div>
-    <div class="kpi green"><div class="label">Collected this month</div><div class="value">${money(inMonth)}</div><div class="meta">${t.toLocaleDateString('en-GB',{month:'long'})}</div></div>
-    <div class="kpi amber"><div class="label">Unpaid invoices</div><div class="value">${money(unpaidInv)}</div><div class="meta">${DB.invoices.filter(i=>i.status!=='Paid').length} invoice(s)</div></div>
-    <div class="kpi"><div class="label">Collected in total</div><div class="value">${money(DB.payments.reduce((s,p)=>s+num(p.amount),0))}</div><div class="meta">all recorded payments</div></div>
-  </div>
-  <div class="two-col">
-  <div>
-    <div class="sec"><h3>Balances owed</h3></div>
-    <div class="list">${owing.length ? owing.map(j=>{
-      const d = daysUntil(j.balanceDue), late = d!==null && d<0;
-      return `<div class="item" onclick="openJob('${j.id}')"><div class="ava">${svg('cash')}</div>
-        <div class="body"><div class="t">${esc(j.client)}</div><div class="s ${late?'warn':''}">${j.balanceDue?(late?'⚠ was due ':'due ')+fmtDate(j.balanceDue):'no due date set'}</div></div>
-        <div class="right"><div class="amt">${money(balanceOf(j))}</div>${stageBadge(j.stage)}</div></div>`; }).join('') : emptyState('Nothing owed','No balances on contracted jobs')}</div>
-  </div>
-  <div>
-    <div class="sec"><h3>Recent payments</h3></div>
-    <div class="list">${pays.length ? pays.map(p=>`<div class="item" onclick="openPaymentDetail('${p.id}')"><div class="ava">${svg('check')}</div>
-        <div class="body"><div class="t">${esc(p.client)}</div><div class="s">${fmtDate(p.date)}${p.note?' · '+esc(p.note):''}</div></div>
-        <div class="right"><div class="amt" style="color:var(--green)">${money(p.amount)}</div></div></div>`).join('') : emptyState('No payments yet','Open a job and tap Record a payment')}</div>
-    <div class="sec"><h3>Invoices</h3><button class="act" onclick="openInvoiceForm()">New invoice</button></div>
-    <div class="list">${DB.invoices.length ? DB.invoices.map(i=>`<div class="item" onclick="openInvoice('${i.id}')"><div class="ava">${svg('file')}</div>
-        <div class="body"><div class="t">${esc(i.client)}</div><div class="s">${esc(i.ref)} · ${esc(i.type)}</div></div>
-        <div class="right"><div class="amt">${money(i.amount)}</div><span class="badge ${i.status==='Paid'?'b-green':i.status==='Overdue'?'b-red':'b-amber'}">${esc(i.status)}</span></div></div>`).join('') : emptyState('No invoices','Raise one with New invoice')}</div>
-  </div>
-  </div>`;
-}
+/* ════════ MONEY ════════
+   The Money screen, spending, job costs, cash flow, profit and loss and
+   savings live in money.js. Payments and invoices stay here. */
 function openPaymentDetail(id){
   const p = byId(DB.payments,id); if(!p) return;
-  openSheet(`<h3>${money(p.amount)}</h3><div class="ssub">${esc(p.client)} · ${fmtDate(p.date)}</div>
+  openSheet(`<h3>${money(p.amount)}</h3><div class="ssub">${esc(p.client)} · ${fmtDate(p.date)} · into ${esc(payAccount(p))}</div>
     ${p.note?`<div class="block"><b>Note</b>${esc(p.note)}</div>`:''}
     ${p.jobId&&byId(DB.jobs,p.jobId)?`<button class="btn" onclick="openJob('${p.jobId}')">Open the job</button>`:''}
     <button class="btn danger" onclick="deletePayment('${id}')">Delete this payment</button>`);
@@ -604,7 +598,7 @@ function deletePayment(id){
   const p = byId(DB.payments,id); if(!p||!confirm(`Delete the ${money(p.amount)} payment from ${p.client}? The job's paid and balance figures are put back.`)) return;
   const j = byId(DB.jobs,p.jobId);
   if (j){ j.paid = Math.max(0,num(j.paid)-num(p.amount)); if (j.balance!=='' && j.balance!==null) j.balance = num(j.balance)+num(p.amount); }
-  DB.payments = DB.payments.filter(x=>x.id!==id); save(); closeSheet(); render(); toast('Payment deleted');
+  DB.payments = DB.payments.filter(x=>x.id!==id); forget(id); save(); closeSheet(); render(); toast('Payment deleted');
 }
 function openInvoiceForm(){
   const yr = today().getFullYear();
@@ -632,7 +626,7 @@ function openInvoice(id){
     <button class="btn danger" onclick="deleteInvoice('${id}')">Delete invoice</button>`);
 }
 function setInvoiceStatus(id,s){ const i=byId(DB.invoices,id); if(!i) return; i.status=s; save(); render(); toast('Invoice updated'); }
-function deleteInvoice(id){ if(!confirm('Delete this invoice?')) return; DB.invoices=DB.invoices.filter(x=>x.id!==id); save(); closeSheet(); render(); }
+function deleteInvoice(id){ if(!confirm('Delete this invoice?')) return; DB.invoices=DB.invoices.filter(x=>x.id!==id); forget(id); save(); closeSheet(); render(); }
 
 /* ════════ TEAM ════════ */
 function screenTeam(){
@@ -643,7 +637,8 @@ function screenTeam(){
     <div class="item" onclick="openStaff('${p.id}')"><div class="ava">${esc(initials(p.name))}</div>
       <div class="body"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.role)}</div></div>
       <div class="right"><div class="amt">${money(p.basic)}</div><div style="font-size:11px;color:var(--txt3)">${esc(p.method)}</div></div></div>`).join('')
-    : emptyState('No staff yet','Tap + to add a team member')}</div>`;
+    : emptyState('No staff yet','Tap + to add a team member')}</div>
+  ${DB.staff.length?`<div style="padding:12px 18px 0"><button class="btn" onclick="openPaySalaries()">Pay salaries for this month</button></div>`:''}`;
 }
 function openStaff(id){
   const p = byId(DB.staff,id); if(!p) return;
@@ -672,7 +667,7 @@ function saveStaff(id){
   if(!id) DB.staff.push(p);
   save(); closeSheet(); render(); toast('Saved');
 }
-function deleteStaff(id){ const p=byId(DB.staff,id); if(!p||!confirm(`Remove ${p.name} from the team?`)) return; DB.staff=DB.staff.filter(x=>x.id!==id); save(); closeSheet(); render(); }
+function deleteStaff(id){ const p=byId(DB.staff,id); if(!p||!confirm(`Remove ${p.name} from the team?`)) return; DB.staff=DB.staff.filter(x=>x.id!==id); forget(id); save(); closeSheet(); render(); }
 function openPayslip(id){
   const p = byId(DB.staff,id); if(!p) return;
   const month = today().toLocaleDateString('en-GB',{month:'long',year:'numeric'});
@@ -743,7 +738,7 @@ function screenMore(){
 
 /* ════════ SETTINGS ════════ */
 function screenSettings(){
-  const counts = `${DB.jobs.length} jobs · ${DB.leads.length} leads · ${DB.payments.length} payments · ${DB.staff.length} staff`;
+  const counts = `${DB.jobs.length} jobs · ${DB.leads.length} leads · ${DB.payments.length} payments · ${DB.expenses.length} spending · ${DB.staff.length} staff`;
   const signed = Sync.signedIn();
   return `
   <div class="title"><h2>Settings</h2><div class="sub">${counts}</div></div>
@@ -761,6 +756,8 @@ function screenSettings(){
       <div class="field"><label>Email</label><input id="sy_email" type="email" autocomplete="username"></div>
       <div class="field"><label>Password</label><input id="sy_pass" type="password" autocomplete="current-password"></div>
       <button class="btn" id="sy_btn" onclick="signIn()">Sign in and sync</button></div>`}
+
+  ${typeof settingsBooks==='function' ? settingsBooks() : ''}
 
   <div class="sec"><h3>Bring in your jobs</h3></div>
   <div class="list">
@@ -815,6 +812,10 @@ document.getElementById('fileJson').addEventListener('change', e=>{
     if (!confirm(`Replace what's on this device with the backup?\n\n${incoming.jobs.length} jobs, ${incoming.leads.length} leads, ${incoming.payments.length} payments, ${incoming.staff.length} staff.`)) return;
     DB = incoming; save(); go('home'); toast('Backup loaded');
   });
+});
+document.getElementById('fileCarry').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  f.text().then(t=>openCarryOver(t)).catch(()=>toast('Could not read that file'));
 });
 document.getElementById('fileCsv').addEventListener('change', e=>{
   const f = e.target.files[0]; if(!f) return;
@@ -900,9 +901,16 @@ async function syncNow(manual){
     const remote = await Sync.pull();
     const rT = remote ? (Date.parse(remote.updated_at)||0) : 0;
     const lT = Date.parse(DB.updatedAt||'')||0;
+    const remoteMoved = remote && META.lastRemote && rT !== META.lastRemote;
     if (!remote){
       if (!lT){ DB.updatedAt = new Date().toISOString(); writeLocal(); }
       await Sync.push(DB, DB.updatedAt);
+    } else if (remoteMoved && META.dirty){
+      // Both devices changed since the last sync: keep everything from both.
+      const r = normalise(remote.data); r.updatedAt = new Date(rT).toISOString();
+      DB = mergeDB(DB, r); DB.updatedAt = new Date(Math.max(Date.now(), rT+1)).toISOString(); writeLocal();
+      await Sync.push(DB, DB.updatedAt); render();
+      toast('Joined your changes with the ones from your other device');
     } else if (rT > lT){
       // The other device saved more recently.
       if (META.dirty && META.lastRemote && rT !== META.lastRemote) toast('Took the newer copy from your other device');
@@ -910,9 +918,10 @@ async function syncNow(manual){
     } else if (lT > rT){
       await Sync.push(DB, DB.updatedAt);
     }
-    META.dirty = false; META.lastRemote = Math.max(rT,lT); META.lastSync = Date.now(); saveMeta();
+    META.dirty = false; META.lastRemote = Math.max(rT, Date.parse(DB.updatedAt||'')||0); META.lastSync = Date.now(); saveMeta();
     syncError = '';
     if (manual) toast('Synced');
+    if (typeof Receipts !== 'undefined') Receipts.uploadPending(DB.expenses).then(ch=>{ if(ch) save(); });
   }catch(err){
     syncError = err.message || 'Could not sync';
     if (err.status===401 || /jwt|token/i.test(syncError)){ syncError='Please sign in again'; Sync.signOut(); }
@@ -1072,7 +1081,7 @@ function openSheet(html){
 function closeSheet(){ document.getElementById('overlay').classList.remove('open'); }
 function fabAction(){
   if (current==='leads') openLeadForm();
-  else if (current==='money') openInvoiceForm();
+  else if (current==='money') (filters.money==='Invoices' ? openInvoiceForm() : openExpenseForm());
   else if (current==='team') openStaffForm();
   else openJobForm();
 }
@@ -1087,7 +1096,8 @@ window.addEventListener('resize', ()=>{ const dt=document.getElementById('deskto
 
 /* Printing a payslip prints only the payslip. */
 const ps = document.createElement('style');
-ps.textContent = '@media print{body *{visibility:hidden}#payslip,#payslip *{visibility:visible;color:#000!important}#payslip{position:absolute;left:0;top:0;width:100%}#payslip input{border:none}}';
+ps.textContent = '@media print{body *{visibility:hidden}#payslip,#payslip *{visibility:visible;color:#000!important}#payslip{position:absolute;left:0;top:0;width:100%}#payslip input{border:none}'
+  + 'body.print-report #payslip,body.print-report #payslip *{visibility:hidden}body.print-report #report,body.print-report #report *{visibility:visible;color:#000!important;background:#fff!important;border-color:#ccc!important}body.print-report #report{position:absolute;left:0;top:0;width:100%;margin:0}}';
 document.head.appendChild(ps);
 
 /* ── Start ── */

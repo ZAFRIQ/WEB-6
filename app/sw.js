@@ -2,8 +2,8 @@
    Network first, so a new version reaches installed phones and laptops on the
    next open; the cache is only used when there is no connection.
    Bump VERSION whenever the app files change. */
-const VERSION = 'zafriq-app-2.2.2';
-const ASSETS = ['./', './index.html', './app.js', './sync.js', './edward.js', './manifest.webmanifest',
+const VERSION = 'zafriq-app-2.3.0';
+const ASSETS = ['./', './index.html', './app.js', './sync.js', './edward.js', './receipts.js', './money.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

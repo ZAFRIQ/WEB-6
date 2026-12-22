@@ -56,6 +56,46 @@ Comma-separated values (.csv)**. In the app: **Settings → Import the Job
 Tracker** and choose that file. Running it again later updates the same
 clients and keeps payments recorded in the app.
 
+## Money: spending, job costs, cash flow, profit and loss, savings
+
+The books start on the date in **Settings → 2027 books** (1 January 2027
+unless you change it), from the balances you type there for Bank, Cash,
+Mobile money and Savings, and any VAT you owed ZRA that morning. Money dated
+earlier stays out of the reports. Everything counts money when it actually
+comes in or goes out (cash basis).
+
+- **Money → Spending:** every kwacha out, with what it was for, the job it
+  belongs to (or running the business), where it was paid from, and receipt
+  photos. Items with no photo and no reason are flagged.
+- **Money → Job costs:** each job's contract price, planned cost (typed from
+  the quotation or BOQ), actual spending and profit before VAT.
+- **Money → Cash flow:** an 8-week look ahead (balances due in, salaries,
+  regular bills and debts out) with the lowest point, money you owe, regular
+  monthly costs, and month by month.
+- **Money → Profit & loss:** this month, last month or since the books
+  started; printable.
+- **Money → Savings:** the savings rule (a % of every client payment before
+  VAT), the goal (months of fixed costs) and moves to the savings account.
+- **Safe to spend** (Home and Money): cash, less VAT owed, money still needed
+  to finish active jobs, the next 30 days of salaries, bills and debts, and
+  savings due.
+- **Team → Pay salaries** records each salary as spending.
+- **Settings → Carry over unfinished jobs from a backup file** brings in only
+  the jobs you tick, without old payments and without replacing anything.
+
+## Receipt photos (one time, after sync is on)
+
+Photos are shrunk on the phone (about 150 KB each) and kept on the device
+first. To keep them online so the laptop sees them too:
+
+1. In Supabase open **SQL Editor → New query**, paste everything from
+   `supabase-receipts.sql`, and press **Run**. It makes a private `receipts`
+   storage folder that only your login can read.
+2. In the app open **Settings → Receipt photos → Send waiting photos now**.
+
+Supabase's free plan includes 1 GB of file storage, roughly 6,000 receipt
+photos. Settings shows how much is used.
+
 ## Files
 
 | File | What it does |
@@ -64,7 +104,10 @@ clients and keeps payments recorded in the app.
 | `app.js` | Screens, reminders, imports and sync logic |
 | `sync.js` | Talks to the Supabase database |
 | `edward.js` | Leads from Edward (Leads → From Edward) |
+| `money.js` | Spending, job costs, cash flow, profit and loss, savings |
+| `receipts.js` | Receipt photos (on the device, then private Supabase storage) |
 | `sw.js` | Offline support and updates (bump `VERSION` on every change) |
 | `manifest.webmanifest`, `icons/` | What makes it installable |
 | `supabase-setup.sql` | One-time database setup |
 | `supabase-edward-leads.sql` | One-time setup for Edward's leads in the app |
+| `supabase-receipts.sql` | One-time setup for receipt photo storage |
