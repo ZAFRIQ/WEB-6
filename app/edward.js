@@ -245,7 +245,7 @@ function edForm(phone, kind){
         <div class="field"><label>Date</label><input id="e_date" type="date" value="${p.date}"></div>
         <div class="field"><label>Time</label><input id="e_time" type="time" value="${p.time}"></div>
       </div>
-      <div class="field"><label>Note (optional)</label><textarea id="e_note">${esc(l.app_note||'')}</textarea></div>
+      <div class="field"><label>${kind==='waiting'?'What you agreed (optional, comes with the reminder)':'Note (optional)'}</label><textarea id="e_note"${kind==='waiting'?' placeholder="e.g. will confirm after seeing the quote"':''}>${esc(l.app_note||'')}</textarea></div>
       <button class="btn" onclick="edSave('${phone}','${kind}')">Save</button>`;
   }
   html += `<button class="btn ghost" onclick="openEdLead('${phone}')">Back</button>`;
@@ -316,7 +316,7 @@ function edReminders(){
     }
     if ((s === 'no_answer' || s === 'call_later' || s === 'waiting') && w < endToday && w > now - 7*86400000){
       const late = w < now;
-      R.push({type:late?'urgent':'soon',icon:'phone',title:`${s==='no_answer'?'Try again':(s==='waiting'?'No confirmation yet, call':'Call back')}: ${name}`,sub:[l.project,l.area].filter(x=>x && x!=='null').join(' · ')||'From Edward',time:(late?'Was due ':'Due ')+edFmt(edWhenISO(l)),sort:late?-1:0,open,cal:calForEdward(l)});
+      R.push({type:late?'urgent':'soon',icon:'phone',title:`${s==='no_answer'?'Try again':(s==='waiting'?'No confirmation yet, call':'Call back')}: ${name}`,sub:(l.app_note ? String(l.app_note).split('\n').pop().slice(0,120) : '')||[l.project,l.area].filter(x=>x && x!=='null').join(' · ')||'From Edward',time:(late?'Was due ':'Due ')+edFmt(edWhenISO(l)),sort:late?-1:0,open,cal:calForEdward(l)});
     }
   });
   const waiting = edToCall().filter(l=>Date.parse(edLeadTime(l)) > now - 3*86400000);
