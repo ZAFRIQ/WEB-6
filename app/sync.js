@@ -66,6 +66,32 @@ const Sync = (() => {
     /* Signed-in call to the database, used for Edward's leads. */
     api(path, opts){ return call(path, opts || {}, true); },
 
+    userId(){ return cfg.session && cfg.session.user_id; },
+
+    /* Receipt photos in the private "receipts" storage folder. */
+    async storageUpload(bucket, path, blob, type){
+      await ensureFresh();
+      const resp = await fetch(base() + '/storage/v1/object/' + bucket + '/' + path, {
+        method: 'POST',
+        headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.session.access_token, 'Content-Type': type || 'image/jpeg', 'x-upsert': 'true' },
+        body: blob
+      });
+      if (!resp.ok){
+        let msg = 'Error ' + resp.status;
+        try{ const b = await resp.json(); msg = b.message || b.error || msg; }catch(e){}
+        const err = new Error(msg); err.status = resp.status; throw err;
+      }
+    },
+    async storageSign(bucket, path, seconds){
+      const b = await call('/storage/v1/object/sign/' + bucket + '/' + path, { method: 'POST', body: JSON.stringify({ expiresIn: seconds || 3600 }) });
+      const rel = b && (b.signedURL || b.signedUrl);
+      if (!rel) throw new Error('No photo link');
+      return base() + '/storage/v1' + (rel.startsWith('/') ? rel : '/' + rel);
+    },
+    async storageDelete(bucket, path){
+      await call('/storage/v1/object/' + bucket + '/' + path, { method: 'DELETE' });
+    },
+
     /* Returns {data, updated_at} or null when nothing is saved online yet. */
     async pull(){
       const rows = await call('/rest/v1/zafriq_store?select=data,updated_at&user_id=eq.' + encodeURIComponent(cfg.session.user_id));
