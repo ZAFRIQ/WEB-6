@@ -1,9 +1,6 @@
 [build]
   publish = "."
   command = ""
-  # Skip a website deploy when a change only touches the app/ folder
-  # (each production deploy uses 15 of the free plan's 300 monthly credits).
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)app'"
 
 # Let phones keep photos for a week instead of re-checking every one on each
 # visit (repeat visitors from WhatsApp/Facebook load the site faster).
