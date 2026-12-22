@@ -312,8 +312,8 @@ function screenHome(){
   ${installHint()}
   ${empty ? `
     <div class="sec"><h3>Get started</h3></div>
-    <div class="panel">This app is empty on this device. Bring in your jobs from the <b>Zafriq Job Tracker</b> or a backup file, or turn on sync to load what's already on your other device.
-      <button class="btn" onclick="go('settings')">Bring in my jobs</button></div>` : ''}
+    <div class="panel">No jobs yet. To start your books: type the money you hold on the start day in <b>Settings → ${esc(String(DB.settings.booksStart||'2027-01-01').slice(0,4))} books</b>, check your team, then add each job with <b>+</b>. If your other device already has data, turn on sync in Settings to load it.
+      <button class="btn" onclick="go('settings')">Set up my books</button></div>` : ''}
   ${urgent.length ? `
     <div class="sec"><h3>Needs your attention</h3><button class="act" onclick="go('reminders')">See all ${REM.length}</button></div>
     <div class="list">${remList(urgent)}</div>` : ''}
