@@ -12,7 +12,7 @@
 const STORE_KEY = 'zafriq_data_v2';
 const OLD_STORE_KEY = 'zafriq_data_v1';
 const META_KEY = 'zafriq_meta_v2';
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.3.1';
 const CUR = 'K';
 
 const STAGES = ['Survey','Design','Quoted','Contract agreed','Deposit paid','In production','Installed','Balance paid','Lost'];
@@ -74,7 +74,7 @@ function normalise(d){
   const out = Object.assign(base, d || {});
   ARRAY_KEYS.forEach(k=>{ if(!Array.isArray(out[k])) out[k]=[]; });
   if (!out.deleted || typeof out.deleted!=='object' || Array.isArray(out.deleted)) out.deleted = {};
-  out.settings = Object.assign(base.settings, (d && d.settings) || {});
+  out.settings = Object.assign(emptyDB().settings, (d && d.settings) || {});
   if (!out.settings.opening || typeof out.settings.opening!=='object') out.settings.opening = {};
   out.version = 2;
   return out;
