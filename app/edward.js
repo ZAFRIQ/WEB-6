@@ -75,10 +75,11 @@ const ED_STATUS = {
   booked:     { label:'Booked',      cls:'b-green'  },
   no_answer:  { label:'No answer',   cls:'b-amber'  },
   call_later: { label:'Call back',   cls:'b-purple' },
+  waiting:    { label:'Waiting to confirm', cls:'b-amber' },
   declined:   { label:'Denied',      cls:'b-red'    },
   no_response:{ label:'No response', cls:'b-red'    }
 };
-const ED_FILTERS = ['To call','Booked','No answer','Call back','Denied','All'];
+const ED_FILTERS = ['To call','Booked','No answer','Call back','Waiting','Denied','All'];
 const ED_RECENT_DAYS = 14;   // "To call" shows leads from the last two weeks
 
 function edStatus(l){ return (l && l.handled_status && ED_STATUS[l.handled_status]) ? l.handled_status : 'new'; }
@@ -89,7 +90,7 @@ function edRecent(l){ const t = Date.parse(edLeadTime(l)); return t && (Date.now
 function edWhenISO(l){
   const s = edStatus(l);
   if (s === 'booked') return l.appointment_at || '';
-  if (s === 'no_answer' || s === 'call_later') return l.callback_at || '';
+  if (s === 'no_answer' || s === 'call_later' || s === 'waiting') return l.callback_at || '';
   return '';
 }
 function edFmt(iso, withTime){
@@ -107,6 +108,7 @@ function edWhenText(l){
   if (s === 'booked') return w ? 'Site visit ' + edFmt(w) : 'Booked, no time set';
   if (s === 'no_answer') return (w ? 'Try again ' + edFmt(w) : 'No answer') + (l.attempts > 1 ? ' · try ' + l.attempts : '');
   if (s === 'call_later') return w ? 'Call back ' + edFmt(w, false) : 'Call back when ready';
+  if (s === 'waiting') return w ? 'Follow up ' + edFmt(w) + ' if not confirmed' : 'Waiting to confirm';
   if (s === 'declined') return 'Denied' + (l.handled_at ? ' ' + edFmt(l.handled_at, false) : '');
   if (s === 'no_response') return 'No response after 3 tries';
   return 'New ' + (edLeadTime(l) ? edFmt(edLeadTime(l), false) : '');
@@ -119,13 +121,14 @@ function edMatches(l, f){
   if (f === 'Booked') return s === 'booked';
   if (f === 'No answer') return s === 'no_answer';
   if (f === 'Call back') return s === 'call_later';
+  if (f === 'Waiting') return s === 'waiting';
   if (f === 'Denied') return s === 'declined' || s === 'no_response';
   return true;
 }
 function edToCall(){ return Edward.leads().filter(l => edMatches(l,'To call')); }
 function edSort(f){
   return (a,b)=>{
-    if (['Booked','No answer','Call back'].includes(f)){
+    if (['Booked','No answer','Call back','Waiting'].includes(f)){
       return (Date.parse(edWhenISO(a))||9e15) - (Date.parse(edWhenISO(b))||9e15);
     }
     return (Date.parse(edLeadTime(b))||0) - (Date.parse(edLeadTime(a))||0);
@@ -152,7 +155,7 @@ function edListHTML(){
   ${err && err !== 'not_on' ? `<div class="note">${svg('sync')}<div><b>Couldn't refresh.</b> ${esc(err)}. Showing what was saved on this device.</div></div>` : ''}
   <div class="list">
     ${list.length ? list.map(l=>{
-      const w = Date.parse(edWhenISO(l)), late = w && w < now && ['no_answer','call_later'].includes(edStatus(l));
+      const w = Date.parse(edWhenISO(l)), late = w && w < now && ['no_answer','call_later','waiting'].includes(edStatus(l));
       return `<div class="item" onclick="openEdLead('${esc(l.phone_number)}')">
         <div class="ava">${esc(initials(edName(l)))}</div>
         <div class="body"><div class="t">${esc(edName(l))}</div>
@@ -196,7 +199,8 @@ function openEdLead(phone){
       <button class="btn ghost" style="margin-top:6px" onclick="edForm('${p}','declined')">❌ Denied</button>
       <button class="btn ghost" style="margin-top:6px" onclick="edForm('${p}','call_later')">⏳ Call back when ready</button>
     </div>
-    ${['booked','no_answer','call_later'].includes(s) && edWhenISO(l) ? `<button class="btn ghost" onclick="openCalendar(calForEdward(Edward.find('${p}')))">Add to my calendar</button>` : ''}
+    <button class="btn ghost" style="margin-top:6px" onclick="edForm('${p}','waiting')">🤝 Waiting to confirm</button>
+    ${['booked','no_answer','call_later','waiting'].includes(s) && edWhenISO(l) ? `<button class="btn ghost" onclick="openCalendar(calForEdward(Edward.find('${p}')))">Add to my calendar</button>` : ''}
     ${s==='booked' ? `<button class="btn ghost" onclick="edToJob('${p}')">Turn into a job</button>` : ''}
     ${s!=='new' ? `<button class="btn ghost" onclick="edSave('${p}','new')">Set back to "To call"</button>` : ''}
     <button class="btn ghost" onclick="closeSheet()">Close</button>`);
@@ -205,6 +209,8 @@ function openEdLead(phone){
 /* Default times, in this device's time (Lusaka). */
 function edAt(daysAhead, hh, mm){ const d = today(); d.setDate(d.getDate()+daysAhead); d.setHours(hh, mm||0, 0, 0); return d; }
 function edInHours(h){ const d = new Date(Date.now() + h*3600000); d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0); return d; }
+/* 24 hours from now, kept between 08:00 and 19:00 (the same rule as the Telegram button). */
+function edIn24(){ const d = new Date(Date.now() + 24*3600000); d.setSeconds(0,0); d.setMinutes(d.getMinutes() < 30 ? 30 : 60); if (d.getHours() >= 19){ d.setDate(d.getDate()+1); d.setHours(8,0,0,0); } else if (d.getHours() < 8){ d.setHours(8,0,0,0); } return d; }
 function edParts(d){ return { date: toISO(d), time: pad(d.getHours()) + ':' + pad(d.getMinutes()) }; }
 function edQuick(label, d){ const p = edParts(d); return `<span class="chip" onclick="document.getElementById('e_date').value='${p.date}';document.getElementById('e_time').value='${p.time}'">${esc(label)}</span>`; }
 
@@ -224,6 +230,10 @@ function edForm(phone, kind){
       def = edInHours(2);
       html = `<h3>No answer</h3><div class="ssub">When should you try ${name} again?</div>
         <div class="chips" style="padding:4px 0 8px">${edQuick('In 1 hour', edInHours(1))}${edQuick('In 3 hours', edInHours(3))}${edQuick('This evening', edAt(0,17))}${edQuick('Tomorrow 9:00', edAt(1,9))}${edQuick('Tomorrow 14:00', edAt(1,14))}</div>`;
+    } else if (kind === 'waiting'){
+      def = edIn24();
+      html = `<h3>Waiting to confirm</h3><div class="ssub">If ${name} hasn't confirmed, when should you call to follow up? Pick the date they said they'd confirm by, or 24 hours from now.</div>
+        <div class="chips" style="padding:4px 0 8px">${edQuick('In 24 hours', edIn24())}${edQuick('In 2 days', edAt(2,9))}${edQuick('In 3 days', edAt(3,9))}${edQuick('Next week', edAt(7,9))}${edQuick('In 2 weeks', edAt(14,9))}</div>`;
     } else {
       def = edAt(7, 9);
       html = `<h3>Call back when ready</h3><div class="ssub">When should you call ${name} again?</div>
@@ -260,11 +270,12 @@ async function edSave(phone, kind){
     const when = edPickedISO(); if(!when){ toast('Please pick a date'); return; }
     if (kind === 'booked') patch = { handled_status:'booked', appointment_at:when, callback_at:null, app_note: note || null };
     else if (kind === 'no_answer') patch = { handled_status:'no_answer', callback_at:when, attempts:(+l.attempts||0)+1, app_note: note || null };
+    else if (kind === 'waiting') patch = { handled_status:'waiting', callback_at:when, app_note: note || null };
     else patch = { handled_status:'call_later', callback_at:when, app_note: note || null };
   }
   try{
     await Edward.update(phone, patch);
-    toast({booked:'Booked', no_answer:'Reminder set', call_later:'Call-back date set', declined:'Marked as denied', new:'Back in "To call"'}[kind] || 'Saved');
+    toast({booked:'Booked', no_answer:'Reminder set', call_later:'Call-back date set', waiting:'Follow-up set', declined:'Marked as denied', new:'Back in "To call"'}[kind] || 'Saved');
     render(); openEdLead(phone);
   }catch(err){ toast(err.message || 'Could not save'); }
 }
@@ -287,7 +298,7 @@ function calForEdward(l){
   if(!l) return null;
   const s = edStatus(l), iso = edWhenISO(l); if(!iso) return null;
   const d = new Date(iso);
-  const what = s === 'booked' ? 'Site visit' : (s === 'no_answer' ? 'Try calling again' : 'Call back');
+  const what = s === 'booked' ? 'Site visit' : (s === 'no_answer' ? 'Try calling again' : (s === 'waiting' ? 'Follow up, not confirmed yet' : 'Call back'));
   return { key:'edward-' + edPhoneArg(l.phone_number) + '-' + s, date: toISO(d), time: pad(d.getHours()) + ':' + pad(d.getMinutes()),
     title: `Zafriq: ${what} · ${edName(l)}`,
     details: [l.project && l.project!=='null' ? l.project : '', l.area && l.area!=='null' ? 'Area: ' + l.area : '',
@@ -303,9 +314,9 @@ function edReminders(){
     if (s === 'booked' && w >= now - 3*3600000 && w < endTomorrow){
       R.push({type:'soon',icon:'calendar',title:`Site visit: ${name}`,sub:[l.project,l.area].filter(x=>x && x!=='null').join(' · ')||'From Edward',time:edFmt(l.appointment_at),sort:(w-now)/86400000,open,cal:calForEdward(l)});
     }
-    if ((s === 'no_answer' || s === 'call_later') && w < endToday && w > now - 7*86400000){
+    if ((s === 'no_answer' || s === 'call_later' || s === 'waiting') && w < endToday && w > now - 7*86400000){
       const late = w < now;
-      R.push({type:late?'urgent':'soon',icon:'phone',title:`${s==='no_answer'?'Try again':'Call back'}: ${name}`,sub:[l.project,l.area].filter(x=>x && x!=='null').join(' · ')||'From Edward',time:(late?'Was due ':'Due ')+edFmt(edWhenISO(l)),sort:late?-1:0,open,cal:calForEdward(l)});
+      R.push({type:late?'urgent':'soon',icon:'phone',title:`${s==='no_answer'?'Try again':(s==='waiting'?'No confirmation yet, call':'Call back')}: ${name}`,sub:[l.project,l.area].filter(x=>x && x!=='null').join(' · ')||'From Edward',time:(late?'Was due ':'Due ')+edFmt(edWhenISO(l)),sort:late?-1:0,open,cal:calForEdward(l)});
     }
   });
   const waiting = edToCall().filter(l=>Date.parse(edLeadTime(l)) > now - 3*86400000);
@@ -315,5 +326,5 @@ function edReminders(){
 function edCalItems(){
   if (!Sync.signedIn()) return [];
   const now = Date.now();
-  return Edward.leads().filter(l=>['booked','no_answer','call_later'].includes(edStatus(l)) && Date.parse(edWhenISO(l)) >= now).map(calForEdward).filter(Boolean);
+  return Edward.leads().filter(l=>['booked','no_answer','call_later','waiting'].includes(edStatus(l)) && Date.parse(edWhenISO(l)) >= now).map(calForEdward).filter(Boolean);
 }
