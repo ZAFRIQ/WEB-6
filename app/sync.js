@@ -89,7 +89,12 @@ const Sync = (() => {
       return base() + '/storage/v1' + (rel.startsWith('/') ? rel : '/' + rel);
     },
     async storageDelete(bucket, path){
-      await call('/storage/v1/object/' + bucket + '/' + path, { method: 'DELETE' });
+      await ensureFresh();
+      // No Content-Type header here: Supabase refuses an empty JSON body.
+      const resp = await fetch(base() + '/storage/v1/object/' + bucket + '/' + path, {
+        method: 'DELETE', headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.session.access_token }
+      });
+      if (!resp.ok && resp.status !== 404){ const err = new Error('Error ' + resp.status); err.status = resp.status; throw err; }
     },
 
     /* Returns {data, updated_at} or null when nothing is saved online yet. */
