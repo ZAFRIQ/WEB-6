@@ -69,6 +69,24 @@ const PROJECTS = [
     cover:"images/bonanza/bonanza-cover.jpg",
     images:["images/bonanza/bonanza-1.jpg","images/bonanza/bonanza-2.jpg"] },
 
+  { id:"roma", title:"Roma", location:"Roma",
+    contains:["Kitchens"],
+    finishes:["Warm matt fronts","Black granite","Black-framed lit glass","Oak-look niches"],
+    blurb:"Our newest kitchen: warm matt fronts with black granite tops, lit black-framed glass cabinets and a waterfall breakfast bar for four under a timber-look bulkhead with pendant lights. Oak-look open niches hold the wine and the everyday bits.",
+    cover:"images/roma/roma-cover.jpg",
+    images:[
+      {src:"images/roma/roma-1.jpg", cap:"The breakfast bar: a black waterfall end, seating for four and pendants hung from a timber-look bulkhead."},
+      {src:"images/roma/roma-2.jpg", cap:"The kitchen from the living room, open plan."},
+      {src:"images/roma/roma-3.jpg", cap:"A full-height lit glass tower beside lit glass wall cabinets."},
+      {src:"images/roma/roma-4.jpg", cap:"Glassware on show behind black-framed glass, with warm strip lighting under the wall units."},
+      {src:"images/roma/roma-5.jpg", cap:"The L-run: lit glass above, matt fronts and a black granite worktop below."},
+      {src:"images/roma/roma-6.jpg", cap:"The peninsula with deep drawers and an oak-look wine rack."},
+      {src:"images/roma/roma-7.jpg", cap:"Tall units built around the American fridge, with the cooker run beyond."},
+      {src:"images/roma/roma-8.jpg", cap:"The sink and cooker run under the window."},
+      {src:"images/roma/roma-9.jpg", cap:"The sink wall, with wall cabinets up to the ceiling."},
+      {src:"images/roma/roma-10.jpg", cap:"A lit glass display cabinet looking through to the kitchen."}
+    ], tags:["New"] },
+
   { id:"chalala", title:"Chalala", location:"Chalala",
     contains:["Kitchens"],
     finishes:["Cappuccino high-gloss","Concrete-effect island","White quartz"],
